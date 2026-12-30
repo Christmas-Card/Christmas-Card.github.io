@@ -1,0 +1,4738 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Felicitare de Crăciun 3D — 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0e0f12;
+      --gold-light: #f6dc9c;
+      --gold-mid: #e6be73;
+      --gold-deep: #c99748;
+      --text-white: #f4f5f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-white);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+      background: radial-gradient(circle at 30% 50%, #17191f 0%, #0e0f12 62%, #0a0b0d 100%);
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Typography overlay matching the video layout */
+    .greeting-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 2rem 10.5vw 2rem 4vw;
+    }
+
+    .greeting-stage {
+      position: relative;
+      width: 46%;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .text-phase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      filter: blur(12px);
+      transform: scale(0.96) translateY(8px);
+      transition:
+        opacity 1.0s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 1.0s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.0s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, filter, transform;
+    }
+
+    .text-phase.active {
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1) translateY(0px);
+    }
+
+    /* Regal serif year header flanked by tapered golden lines */
+    .year-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: -0.35rem;
+    }
+
+    .year-line {
+      flex: 1;
+      height: 1.6px;
+      min-width: 18px;
+      max-width: 68px;
+      opacity: 0.92;
+    }
+
+    .year-line-left {
+      background: linear-gradient(90deg, rgba(232, 192, 116, 0) 0%, rgba(246, 224, 170, 0.92) 100%);
+    }
+
+    .year-line-right {
+      background: linear-gradient(90deg, rgba(246, 224, 170, 0.92) 0%, rgba(232, 192, 116, 0) 100%);
+    }
+
+    .year-sparkler-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(270px, 36vw, 460px);
+      height: clamp(148px, 19.5vw, 242px);
+      flex-shrink: 0;
+    }
+
+    #confetti-overlay-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    #year-sparkler-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sr-only-year {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    .ornament-star-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      width: 100%;
+      max-width: 360px;
+      margin: 0.05rem 0 0.45rem 0;
+    }
+
+    .star-line {
+      flex: 1;
+      height: 1.5px;
+      min-width: 16px;
+      max-width: 60px;
+      opacity: 0.9;
+    }
+
+    .star-line-left {
+      background: linear-gradient(90deg, rgba(232, 192, 116, 0) 0%, rgba(246, 224, 170, 0.92) 100%);
+    }
+
+    .star-line-right {
+      background: linear-gradient(90deg, rgba(246, 224, 170, 0.92) 0%, rgba(232, 192, 116, 0) 100%);
+    }
+
+    /* Regal spaced serif dedication line below Crăciun Fericit! */
+    .family-name {
+      font-family: 'Cinzel', 'Trajan Pro', 'Times New Roman', 'Palatino Linotype', serif;
+      font-size: clamp(0.95rem, 1.55vw, 1.32rem);
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      padding-left: 0.24em;
+      margin-top: 0.65rem;
+      white-space: nowrap;
+      background: linear-gradient(180deg, #fff5d9 0%, #ecd093 55%, #cca054 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(246, 220, 156, 0.3));
+    }
+
+    .ornament-divider-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 420px;
+      margin: 0.55rem 0 0.2rem 0;
+    }
+
+    .greeting-line-1 {
+      font-size: clamp(1.35rem, 2.7vw, 2.45rem);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: #f3f4f6;
+      line-height: 1.28;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .greeting-line-2 {
+      font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
+      font-size: clamp(1.95rem, 3.9vw, 3.45rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      line-height: 1.16;
+      margin-top: 0.15rem;
+      background: linear-gradient(180deg, #fff3d1 0%, #e8c074 58%, #c99442 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 20px rgba(230, 190, 115, 0.24));
+    }
+
+    .greeting-sub {
+      font-size: clamp(0.85rem, 1.15vw, 1.02rem);
+      font-weight: 400;
+      color: rgba(215, 220, 230, 0.72);
+      margin-top: 1.15rem;
+      max-width: 34ch;
+      line-height: 1.55;
+      letter-spacing: 0.01em;
+    }
+
+    .greeting-from {
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(232, 192, 116, 0.78);
+      margin-top: 1.1rem;
+    }
+
+    /* Subtle floating control bar */
+    .control-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 9999px;
+      background: rgba(20, 22, 27, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.48);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .control-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .control-dock.hidden-ui {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 16px);
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: rgba(235, 238, 245, 0.84);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .dock-btn.active {
+      background: rgba(232, 192, 116, 0.16);
+      border-color: rgba(232, 192, 116, 0.35);
+      color: #f6dc9c;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .restore-ui-btn {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 35;
+      padding: 8px 12px;
+      border-radius: 9999px;
+      background: rgba(20, 22, 27, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(235, 238, 245, 0.72);
+      font-size: 0.75rem;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, background 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .restore-ui-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .restore-ui-btn:hover {
+      background: rgba(34, 37, 45, 0.85);
+      color: #ffffff;
+    }
+
+    /* Top-right compact Exportă dropdown (GIF + Video) */
+    .top-export-bar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .top-export-bar.hidden-ui {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-14px);
+    }
+
+    .top-export-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: rgba(22, 24, 30, 0.78);
+      border: 1px solid rgba(232, 192, 116, 0.28);
+      color: #f3e6cc;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .top-export-trigger:hover,
+    .top-export-bar.open .top-export-trigger {
+      background: rgba(32, 35, 44, 0.92);
+      border-color: rgba(232, 192, 116, 0.55);
+      color: #ffffff;
+    }
+
+    .top-export-chevron {
+      transition: transform 0.22s ease;
+      color: #e8c074;
+    }
+
+    .top-export-bar.open .top-export-chevron {
+      transform: rotate(180deg);
+    }
+
+    .top-export-menu {
+      margin-top: 7px;
+      min-width: 170px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(22, 24, 30, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.97);
+      transform-origin: top right;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .top-export-bar.open .top-export-menu {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .top-export-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #e5e7eb;
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .top-export-item:hover {
+      background: rgba(232, 192, 116, 0.14);
+      color: #ffffff;
+    }
+
+    .top-export-item i,
+    .top-export-item svg {
+      color: #e8c074;
+      flex-shrink: 0;
+    }
+
+    /* Hint badge */
+    .hint-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: rgba(20, 22, 27, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: rgba(220, 225, 235, 0.65);
+      font-size: 0.74rem;
+      letter-spacing: 0.01em;
+      pointer-events: none;
+      backdrop-filter: blur(10px);
+      transition: opacity 0.6s ease;
+    }
+
+    .hint-toast.fade-out {
+      opacity: 0;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(6, 7, 10, 0.68);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #14161b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: rgba(215, 220, 230, 0.72);
+      margin-bottom: 6px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f4f5f7;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .field-input:focus {
+      border-color: rgba(232, 192, 116, 0.55);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    /* Responsive layout for narrow screens / mobile */
+    @media (max-width: 767px) {
+      .greeting-overlay {
+        align-items: flex-end;
+        justify-content: center;
+        padding: 1.5rem 1.25rem 5.4rem 1.25rem;
+      }
+
+      .greeting-stage {
+        width: 100%;
+        min-height: 165px;
+      }
+
+      .hint-toast {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Scenă 3D interactivă de Crăciun"></div>
+  <canvas id="confetti-overlay-canvas" aria-hidden="true"></canvas>
+
+  <!-- Top-right compact Exportă dropdown (GIF + Video) -->
+  <div id="top-export-bar" class="top-export-bar">
+    <button id="btn-top-export-toggle" class="top-export-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="top-export-menu" title="Exportă felicitarea">
+      <i data-lucide="download" class="w-3.5 h-3.5" style="color:#e8c074;"></i>
+      <span>Exportă</span>
+      <i data-lucide="chevron-down" class="w-3.5 h-3.5 top-export-chevron"></i>
+    </button>
+    <div id="top-export-menu" class="top-export-menu" role="menu" aria-label="Opțiuni de export">
+      <button id="btn-top-export-gif" class="top-export-item" type="button" role="menuitem" title="Salvează felicitarea ca GIF animat">
+        <i data-lucide="film" class="w-4 h-4"></i>
+        <span>GIF animat</span>
+      </button>
+      <button id="btn-top-export-video" class="top-export-item" type="button" role="menuitem" title="Salvează felicitarea ca fișier Video HD (21s)">
+        <i data-lucide="video" class="w-4 h-4"></i>
+        <span>Video HD (21s)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Subtle top hint -->
+  <div id="hint-toast" class="hint-toast">
+    Apasă oriunde pentru artificii · Trage pentru a roti bradul 3D
+  </div>
+
+  <!-- Kinetic Typography Overlay -->
+  <div class="greeting-overlay">
+    <div class="greeting-stage">
+      <!-- Permanent Header: —— 2027 —— + Radiant Star -->
+      <div id="phase-year" class="text-phase active" style="width: 100%;">
+        <div id="year-header-box" class="year-header">
+          <div class="year-sparkler-wrap">
+            <canvas id="year-sparkler-canvas" width="900" height="476" aria-label="2027 cu ceas 11:55 și confeti aurii"></canvas>
+            <span id="display-year" class="sr-only-year">2027</span>
+          </div>
+        </div>
+
+        <div id="ornament-star" class="ornament-star-wrap" aria-hidden="true">
+          <span id="star-line-left" class="star-line star-line-left"></span>
+          <svg width="38" height="38" viewBox="0 0 64 64" fill="none" class="shrink-0">
+            <defs>
+              <radialGradient id="starGlowSvg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="30%" stop-color="#fff2cc" stop-opacity="0.75" />
+                <stop offset="70%" stop-color="#e8c074" stop-opacity="0.2" />
+                <stop offset="100%" stop-color="#e8c074" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="32" cy="32" r="24" fill="url(#starGlowSvg)" />
+            <path d="M32 4 L35.2 28.8 L60 32 L35.2 35.2 L32 60 L28.8 35.2 L4 32 L28.8 28.8 Z" fill="#fff8e3" />
+            <path d="M32 14 L34 30 L50 32 L34 34 L32 50 L30 34 L14 32 L30 30 Z" fill="#ffffff" transform="rotate(45 32 32)" opacity="0.65" />
+          </svg>
+          <span id="star-line-right" class="star-line star-line-right"></span>
+        </div>
+      </div>
+
+      <!-- Main Christmas Greeting + Cu drag, familia ANDRONIC + Curved lines & Snowflake -->
+      <div id="phase-greeting" class="text-phase active" style="width: 100%;">
+        <div id="display-line1" class="greeting-line-1">Sărbători fericite și</div>
+        <div id="display-line2" class="greeting-line-2">Crăciun Fericit!</div>
+        <div id="display-family" class="family-name">Cu drag, familia ANDRONIC</div>
+
+        <!-- Ornamental golden curved flourish + centered snowflake -->
+        <div id="ornament-divider" class="ornament-divider-wrap" aria-hidden="true">
+          <svg width="340" height="36" viewBox="0 0 340 36" fill="none" class="w-full max-w-[340px] h-auto">
+            <defs>
+              <linearGradient id="swooshL" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#e8c074" stop-opacity="0" />
+                <stop offset="55%" stop-color="#f6dc9c" stop-opacity="0.85" />
+                <stop offset="100%" stop-color="#fff6db" stop-opacity="0.95" />
+              </linearGradient>
+              <linearGradient id="swooshR" x1="100%" y1="50%" x2="0%" y2="50%">
+                <stop offset="0%" stop-color="#e8c074" stop-opacity="0" />
+                <stop offset="55%" stop-color="#f6dc9c" stop-opacity="0.85" />
+                <stop offset="100%" stop-color="#fff6db" stop-opacity="0.95" />
+              </linearGradient>
+            </defs>
+            <!-- Left & right graceful golden curved swooshes -->
+            <path d="M8 22 Q78 8 148 18" stroke="url(#swooshL)" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M332 22 Q262 8 192 18" stroke="url(#swooshR)" stroke-width="1.6" stroke-linecap="round" />
+            <!-- Centered golden 8-branch crystalline snowflake -->
+            <g transform="translate(170 18)" stroke="#f6dc9c" stroke-linecap="round">
+              <line x1="0" y1="-13" x2="0" y2="13" stroke-width="1.6" />
+              <line x1="-13" y1="0" x2="13" y2="0" stroke-width="1.6" />
+              <line x1="-9.2" y1="-9.2" x2="9.2" y2="9.2" stroke-width="1.4" />
+              <line x1="-9.2" y1="9.2" x2="9.2" y2="-9.2" stroke-width="1.4" />
+              <path d="M-3 -9 L0 -6 L3 -9 M-3 9 L0 6 L3 9 M-9 -3 L-6 0 L-9 3 M9 -3 L6 0 L9 3" stroke-width="1.2" />
+              <circle cx="0" cy="0" r="2.2" fill="#fff7df" stroke="none" />
+            </g>
+          </svg>
+        </div>
+
+        <div id="display-sub" class="greeting-sub">
+          Fie ca lumina sărbătorilor să vă aducă liniște, sănătate și bucurii alături de cei dragi.
+        </div>
+        <div id="display-from" class="greeting-from"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Floating Control Dock -->
+  <div id="control-dock" class="control-dock" role="toolbar" aria-label="Controale felicitare">
+    <button id="btn-shape-tree" class="dock-btn active" type="button" title="Brad de Crăciun">
+      <i data-lucide="trees" class="w-3.5 h-3.5"></i>
+      <span>Brad</span>
+    </button>
+    <button id="btn-shape-bell" class="dock-btn" type="button" title="Clopoțel (ca în video)">
+      <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+      <span>Clopoțel</span>
+    </button>
+    <button id="btn-shape-gift" class="dock-btn" type="button" title="Cutie de cadou cu fundă">
+      <i data-lucide="gift" class="w-3.5 h-3.5"></i>
+      <span>Cadou</span>
+    </button>
+    <button id="btn-shape-flake" class="dock-btn" type="button" title="Fulg de nea">
+      <i data-lucide="snowflake" class="w-3.5 h-3.5"></i>
+      <span>Fulg</span>
+    </button>
+    <button id="btn-shape-globe" class="dock-btn" type="button" title="Jucărie — glob de zăpadă (scutură ca să ningă)">
+      <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+      <span>Jucărie</span>
+    </button>
+
+    <div class="dock-divider"></div>
+
+    <button id="btn-replay" class="dock-btn" type="button" title="Reia secvența de intrare">
+      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline">Reia</span>
+    </button>
+    <button id="btn-firework" class="dock-btn" type="button" title="Lansează artificii">
+      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline">Artificii</span>
+    </button>
+    <button id="btn-midnight" class="dock-btn" type="button" title="Sari la 11:59:57 pentru explozia de confeti de la 12:00">
+      <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline">12:00</span>
+    </button>
+    <button id="btn-sound" class="dock-btn" type="button" title="Muzică ambientală de Crăciun">
+      <i id="icon-sound" data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline" id="label-sound">Sunet</span>
+    </button>
+    <button id="btn-customize" class="dock-btn" type="button" title="Personalizează mesajul">
+      <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline">Editează</span>
+    </button>
+    <button id="btn-export-gif" class="dock-btn" type="button" title="Exportă felicitarea ca GIF animat">
+      <i data-lucide="film" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline">GIF</span>
+    </button>
+    <button id="btn-export-video" class="dock-btn" type="button" title="Exportă felicitarea ca fișier Video HD">
+      <i data-lucide="video" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline">Video</span>
+    </button>
+    <button id="btn-hide-ui" class="dock-btn" type="button" title="Ascunde bara (mod cinema)">
+      <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <button id="btn-restore-ui" class="restore-ui-btn" type="button" title="Afișează controalele">
+    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+    <span>Controale</span>
+  </button>
+
+  <!-- Personalization Modal -->
+  <div id="customize-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="modal-title" class="text-base font-semibold text-white">Personalizează felicitarea</h2>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="customize-form" class="space-y-3.5">
+        <div>
+          <label for="input-family" class="field-label">Dedicație sub Crăciun Fericit (cu spațiere)</label>
+          <input id="input-family" type="text" maxlength="44" class="field-input" value="Cu drag, familia ANDRONIC" />
+        </div>
+        <div>
+          <label for="input-year" class="field-label">Anul (afișat deasupra textului)</label>
+          <input id="input-year" type="text" maxlength="16" class="field-input" value="2027" />
+        </div>
+        <div>
+          <label for="input-line1" class="field-label">Rândul 1 (alb)</label>
+          <input id="input-line1" type="text" maxlength="48" class="field-input" value="Sărbători fericite și" />
+        </div>
+        <div>
+          <label for="input-line2" class="field-label">Rândul 2 (auriu)</label>
+          <input id="input-line2" type="text" maxlength="48" class="field-input" value="Crăciun Fericit!" />
+        </div>
+        <div>
+          <label for="input-sub" class="field-label">Mesaj secundar</label>
+          <textarea id="input-sub" rows="2" maxlength="140" class="field-input resize-none">Fie ca lumina sărbătorilor să vă aducă liniște, sănătate și bucurii alături de cei dragi.</textarea>
+        </div>
+        <div>
+          <label for="input-from" class="field-label">Semnătură (opțional)</label>
+          <input id="input-from" type="text" maxlength="40" class="field-input" placeholder="ex: Cu drag, familia Popescu" value="" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-reset-text" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/10 transition">
+            Resetează
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-black transition" style="background: linear-gradient(135deg, #f6dc9c, #d7a652);">
+            Aplică și redă
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GIF Export Modal -->
+  <div id="gif-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gif-modal-title">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="gif-modal-title" class="text-base font-semibold text-white">Exportă felicitarea ca GIF animat</h2>
+        <button id="btn-close-gif-modal" type="button" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="gif-progress-wrap" class="space-y-3 py-4">
+        <p id="gif-status-text" class="text-xs text-gray-300">Se înregistrează cadrele animate 3D...</p>
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="gif-progress-bar" class="h-full rounded-full transition-all duration-150" style="width: 0%; background: linear-gradient(90deg, #e8c074, #fce5ae);"></div>
+        </div>
+        <p class="text-[11px] text-gray-400">Se captează bradul/forma activă, globurile luminescente, artificiile și textul 2027 într-un GIF care rulează în buclă.</p>
+      </div>
+
+      <div id="gif-preview-wrap" class="hidden space-y-3">
+        <div class="rounded-xl overflow-hidden border border-white/10 bg-[#0e0f12] flex items-center justify-center">
+          <img id="gif-preview-img" alt="Previzualizare GIF animat Crăciun 2027" class="w-full h-auto block" />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span id="gif-meta-info" class="text-[11px] text-gray-400">GIF animat · buclă continuă</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-regenerate-gif" type="button" class="px-3 py-2 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/10 transition">
+              Înregistrează din nou
+            </button>
+            <a id="btn-download-gif" download="felicitare_craciun_2027.gif" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-black transition cursor-pointer" style="background: linear-gradient(135deg, #f6dc9c, #d7a652);">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Descarcă GIF</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Export Modal -->
+  <div id="video-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="video-modal-title" class="text-base font-semibold text-white">Exportă felicitarea ca Video</h2>
+        <button id="btn-close-video-modal" type="button" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="video-progress-wrap" class="space-y-3 py-4">
+        <p id="video-status-text" class="text-xs text-gray-300">Se înregistrează videoclipul HD (6 secunde)...</p>
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="video-progress-bar" class="h-full rounded-full transition-all duration-150" style="width: 0%; background: linear-gradient(90deg, #e8c074, #fce5ae);"></div>
+        </div>
+        <p class="text-[11px] text-gray-400">Se salvează la rezoluție clară (30 fps) în format identic 1:1 cu fereastra HTML, inclusiv toate animațiile 3D și textul.</p>
+      </div>
+
+      <div id="video-error-wrap" class="hidden py-3 space-y-2">
+        <p id="video-error-text" class="text-xs text-amber-300"></p>
+      </div>
+
+      <div id="video-preview-wrap" class="hidden space-y-3">
+        <div class="rounded-xl overflow-hidden border border-white/10 bg-[#0e0f12] flex items-center justify-center">
+          <video id="video-preview-player" controls autoplay loop muted playsinline class="w-full h-auto block"></video>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span id="video-meta-info" class="text-[11px] text-gray-400">Video HD · 30 fps</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-regenerate-video" type="button" class="px-3 py-2 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/10 transition">
+              Înregistrează din nou
+            </button>
+            <a id="btn-download-video" download="felicitare_craciun_2027.webm" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-black transition cursor-pointer" style="background: linear-gradient(135deg, #f6dc9c, #d7a652);">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Descarcă Video</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Render Lucide icons
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      // ==========================================
+      // 1. THREE.JS SCENE SETUP
+      // ==========================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.1, 10.2);
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      // Studio lighting for the 3D hanging baubles (soft top-left key + subtle cool rim)
+      const hemiLight = new THREE.HemisphereLight(0xdbe6f6, 0x101218, 0.75);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff3dd, 1.55);
+      keyLight.position.set(-3.5, 6.5, 7.5);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x9ec0ec, 1.05);
+      rimLight.position.set(6, 4, -2.5);
+      scene.add(rimLight);
+
+      const warmFill = new THREE.PointLight(0xe8be70, 0.65, 18);
+      warmFill.position.set(-3, 1.5, 4);
+      scene.add(warmFill);
+
+      // ==========================================
+      // 2. PROCEDURAL TEXTURES
+      // ==========================================
+      function createGlowParticleTexture() {
+        const size = 64;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+        grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.92)');
+        grad.addColorStop(0.58, 'rgba(240, 244, 255, 0.35)');
+        grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createStarTexture() {
+        // Exact same 8-point celestial star shape as the SVG star below 2027 (viewBox 0 0 64 64)
+        const size = 256;
+        const scale = size / 64;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+
+        // Delicate inner warm glow (subtle so the crisp 8-point star silhouette always stays razor-clear)
+        const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14 * scale);
+        halo.addColorStop(0.0, 'rgba(255, 252, 235, 0.42)');
+        halo.addColorStop(0.42, 'rgba(255, 235, 175, 0.20)');
+        halo.addColorStop(0.78, 'rgba(232, 192, 116, 0.06)');
+        halo.addColorStop(1.0, 'rgba(232, 192, 116, 0.0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 14 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Primary razor-sharp 4-point star (exact SVG coordinates: M32 4 L35.2 28.8 L60 32...)
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.fillStyle = '#fff8e3';
+        ctx.beginPath();
+        ctx.moveTo(32, 4);
+        ctx.lineTo(35.2, 28.8);
+        ctx.lineTo(60, 32);
+        ctx.lineTo(35.2, 35.2);
+        ctx.lineTo(32, 60);
+        ctx.lineTo(28.8, 35.2);
+        ctx.lineTo(4, 32);
+        ctx.lineTo(28.8, 28.8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Secondary 45-deg rotated 4-point diagonal rays (exact SVG: M32 14 L34 30 L50 32..., opacity 0.65)
+        ctx.save();
+        ctx.translate(32, 32);
+        ctx.rotate(Math.PI / 4);
+        ctx.translate(-32, -32);
+        ctx.globalAlpha = 0.68;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(32, 14);
+        ctx.lineTo(34, 30);
+        ctx.lineTo(50, 32);
+        ctx.lineTo(34, 34);
+        ctx.lineTo(32, 50);
+        ctx.lineTo(30, 34);
+        ctx.lineTo(14, 32);
+        ctx.lineTo(30, 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.restore();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createStarAuraTexture() {
+        const size = 256;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+
+        // Soft multi-layer radiant light aura for breathing expansion/contraction
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.5);
+        g.addColorStop(0.0, 'rgba(255, 255, 245, 0.92)');
+        g.addColorStop(0.18, 'rgba(255, 240, 194, 0.62)');
+        g.addColorStop(0.42, 'rgba(255, 218, 122, 0.28)');
+        g.addColorStop(0.72, 'rgba(232, 192, 116, 0.08)');
+        g.addColorStop(1.0, 'rgba(232, 192, 116, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createBaubleTextures(styleType) {
+        const w = 1024;
+        const h = 512;
+
+        const colorCanvas = document.createElement('canvas');
+        colorCanvas.width = w;
+        colorCanvas.height = h;
+        const ctx = colorCanvas.getContext('2d');
+
+        const bumpCanvas = document.createElement('canvas');
+        bumpCanvas.width = w;
+        bumpCanvas.height = h;
+        const bctx = bumpCanvas.getContext('2d');
+
+        const roughCanvas = document.createElement('canvas');
+        roughCanvas.width = w;
+        roughCanvas.height = h;
+        const rctx = roughCanvas.getContext('2d');
+
+        // Base satin/matte glass body matching the video's studio-lit ornaments
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        if (styleType === 'bronze') {
+          // Left bauble: deep dark espresso-charcoal with warm bronze-black depth
+          bg.addColorStop(0.0, '#2a241d');
+          bg.addColorStop(0.28, '#1d1915');
+          bg.addColorStop(0.55, '#151210');
+          bg.addColorStop(1.0, '#0b0a09');
+        } else {
+          // Right bauble: deep velvety slate-navy / charcoal-blue
+          bg.addColorStop(0.0, '#303c4d');
+          bg.addColorStop(0.28, '#232d3b');
+          bg.addColorStop(0.58, '#19212c');
+          bg.addColorStop(1.0, '#0e131a');
+        }
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle velvet micro-grain on glass body
+        bctx.fillStyle = '#404040';
+        bctx.fillRect(0, 0, w, h);
+        rctx.fillStyle = styleType === 'bronze' ? '#8c8c8c' : '#a2a2a2';
+        rctx.fillRect(0, 0, w, h);
+
+        // Helper to draw synchronized filigree on color, bump, and glossy-metallic roughness maps
+        function drawFiligree(drawFn, colorStyle, alpha, lineWidth) {
+          ctx.save();
+          ctx.strokeStyle = colorStyle;
+          ctx.fillStyle = colorStyle;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = lineWidth;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          drawFn(ctx);
+          ctx.restore();
+
+          bctx.save();
+          bctx.strokeStyle = '#ececec';
+          bctx.fillStyle = '#ececec';
+          bctx.globalAlpha = Math.min(1, alpha + 0.15);
+          bctx.lineWidth = lineWidth + 0.6;
+          bctx.lineCap = 'round';
+          bctx.lineJoin = 'round';
+          drawFn(bctx);
+          bctx.restore();
+
+          rctx.save();
+          rctx.strokeStyle = '#242424';
+          rctx.fillStyle = '#242424';
+          rctx.globalAlpha = Math.min(1, alpha + 0.15);
+          rctx.lineWidth = lineWidth + 0.6;
+          rctx.lineCap = 'round';
+          rctx.lineJoin = 'round';
+          drawFn(rctx);
+          rctx.restore();
+        }
+
+        const midY = h * 0.5;
+
+        if (styleType === 'bronze') {
+          // LEFT BAUBLE (video 0:50-0:58): delicate antique champagne-gold filigree band
+          const goldBright = '#e6c98a';
+          const goldSoft = '#c8a664';
+          const bandHalf = 30;
+
+          // Upper & lower thin double hairline rings around equatorial band
+          drawFiligree((g) => {
+            g.beginPath();
+            g.moveTo(0, midY - bandHalf); g.lineTo(w, midY - bandHalf);
+            g.moveTo(0, midY - bandHalf - 6); g.lineTo(w, midY - bandHalf - 6);
+            g.moveTo(0, midY + bandHalf); g.lineTo(w, midY + bandHalf);
+            g.moveTo(0, midY + bandHalf + 6); g.lineTo(w, midY + bandHalf + 6);
+            g.stroke();
+          }, goldSoft, 0.72, 1.5);
+
+          // Delicate upper & lower accent rings (framing the dome and base like the video)
+          drawFiligree((g) => {
+            g.beginPath();
+            g.moveTo(0, midY - 76); g.lineTo(w, midY - 76);
+            g.moveTo(0, midY + 72); g.lineTo(w, midY + 72);
+            g.stroke();
+          }, goldSoft, 0.38, 1.2);
+
+          // Tiny pearl beads along the upper dome ring
+          drawFiligree((g) => {
+            const n = 64;
+            for (let i = 0; i < n; i++) {
+              const x = (i + 0.5) * (w / n);
+              g.beginPath();
+              g.arc(x, midY - 68, 1.5, 0, Math.PI * 2);
+              g.arc(x, midY + 64, 1.5, 0, Math.PI * 2);
+              g.fill();
+            }
+          }, goldBright, 0.45, 1);
+
+          // Graceful sinusoidal scalloped scroll wave inside the central band
+          const waves = 14;
+          drawFiligree((g) => {
+            g.beginPath();
+            for (let x = 0; x <= w; x += 2) {
+              const y = midY + Math.sin((x / w) * Math.PI * 2 * waves) * (bandHalf * 0.54);
+              if (x === 0) g.moveTo(x, y);
+              else g.lineTo(x, y);
+            }
+            g.stroke();
+          }, goldBright, 0.92, 2.1);
+
+          // Fine gold pearls nestled inside each wave crest & trough
+          drawFiligree((g) => {
+            const step = w / waves;
+            for (let i = 0; i < waves; i++) {
+              const xCrest = i * step + step * 0.25;
+              const xTrough = i * step + step * 0.75;
+              g.beginPath();
+              g.arc(xCrest, midY - bandHalf * 0.14, 2.7, 0, Math.PI * 2);
+              g.arc(xTrough, midY + bandHalf * 0.14, 2.7, 0, Math.PI * 2);
+              // Tiny flanking micro-dots
+              g.arc(xCrest, midY + bandHalf * 0.56, 1.6, 0, Math.PI * 2);
+              g.arc(xTrough, midY - bandHalf * 0.56, 1.6, 0, Math.PI * 2);
+              g.fill();
+            }
+          }, goldBright, 0.88, 1);
+        } else {
+          // RIGHT BAUBLE (video 0:50-0:58): delicate frosted silver-white Nordic wave & beaded borders
+          const silverBright = '#e4ecf5';
+          const silverSoft = '#b9c6d6';
+          const bandHalf = 34;
+
+          // Crisp dotted pearl borders framing top & bottom of the band (no heavy solid lines)
+          drawFiligree((g) => {
+            const dots = 84;
+            for (let i = 0; i < dots; i++) {
+              const x = (i + 0.5) * (w / dots);
+              g.beginPath();
+              g.arc(x, midY - bandHalf, 1.9, 0, Math.PI * 2);
+              g.arc(x, midY + bandHalf, 1.9, 0, Math.PI * 2);
+              g.fill();
+            }
+          }, silverBright, 0.86, 1);
+
+          // Ultra-fine outer frosted hairlines
+          drawFiligree((g) => {
+            g.beginPath();
+            g.moveTo(0, midY - bandHalf - 9); g.lineTo(w, midY - bandHalf - 9);
+            g.moveTo(0, midY + bandHalf + 9); g.lineTo(w, midY + bandHalf + 9);
+            g.stroke();
+          }, silverSoft, 0.34, 1.2);
+
+          // Delicate Nordic rounded-chevron / wave ribbon inside the band
+          const zigCount = 16;
+          const step = w / zigCount;
+          drawFiligree((g) => {
+            g.beginPath();
+            for (let x = 0; x <= w; x += 2) {
+              const phase = ((x % step) / step);
+              // Smoothly rounded triangle wave (classic porcelain ornament motif)
+              const tri = 1 - Math.abs(phase * 2 - 1) * 2;
+              const smooth = Math.sin((x / w) * Math.PI * 2 * zigCount);
+              const y = midY + (tri * 0.55 + smooth * 0.45) * (bandHalf * 0.56);
+              if (x === 0) g.moveTo(x, y);
+              else g.lineTo(x, y);
+            }
+            g.stroke();
+          }, silverBright, 0.9, 2.2);
+
+          // Tiny crisp white snowflake-dots in peaks and valleys
+          drawFiligree((g) => {
+            for (let i = 0; i < zigCount; i++) {
+              const xPeak = i * step + step * 0.5;
+              const xValley = i * step;
+              g.beginPath();
+              g.arc(xPeak, midY + bandHalf * 0.38, 2.6, 0, Math.PI * 2);
+              g.arc(xValley, midY - bandHalf * 0.38, 2.6, 0, Math.PI * 2);
+              g.arc(xPeak, midY - bandHalf * 0.62, 1.5, 0, Math.PI * 2);
+              g.arc(xValley, midY + bandHalf * 0.62, 1.5, 0, Math.PI * 2);
+              g.fill();
+            }
+          }, silverBright, 0.9, 1);
+
+          // Subtle upper & lower frosted pearl accents
+          drawFiligree((g) => {
+            const dots = 48;
+            for (let i = 0; i < dots; i++) {
+              const x = (i + 0.5) * (w / dots);
+              g.beginPath();
+              g.arc(x, midY - 76, 1.4, 0, Math.PI * 2);
+              g.arc(x, midY + 76, 1.4, 0, Math.PI * 2);
+              g.fill();
+            }
+          }, silverSoft, 0.36, 1);
+        }
+
+        const colorTex = new THREE.CanvasTexture(colorCanvas);
+        const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+        const roughTex = new THREE.CanvasTexture(roughCanvas);
+        [colorTex, bumpTex, roughTex].forEach((t) => {
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.ClampToEdgeWrapping;
+          t.anisotropy = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+          t.needsUpdate = true;
+        });
+        return { colorTex, bumpTex, roughTex };
+      }
+
+      const particleTex = createGlowParticleTexture();
+      const starTex = createStarTexture();
+      const starAuraTex = createStarAuraTexture();
+
+      // ==========================================
+      // 3. PARTICLE MORPH SYSTEM (TREE / BELL / SNOWFLAKE)
+      // ==========================================
+      const PARTICLE_COUNT = 4200;
+      const heroGroup = new THREE.Group();
+      let heroBaseX = 0;
+      scene.add(heroGroup);
+
+      // Build target coordinate & color arrays for each shape
+      const targets = {
+        tree: { pos: new Float32Array(PARTICLE_COUNT * 3), col: new Float32Array(PARTICLE_COUNT * 3) },
+        bell: { pos: new Float32Array(PARTICLE_COUNT * 3), col: new Float32Array(PARTICLE_COUNT * 3) },
+        flake: { pos: new Float32Array(PARTICLE_COUNT * 3), col: new Float32Array(PARTICLE_COUNT * 3) },
+        gift: { pos: new Float32Array(PARTICLE_COUNT * 3), col: new Float32Array(PARTICLE_COUNT * 3) },
+        globe: { pos: new Float32Array(PARTICLE_COUNT * 3), col: new Float32Array(PARTICLE_COUNT * 3) }
+      };
+
+      const phases = new Float32Array(PARTICLE_COUNT);
+      const baseSizes = new Float32Array(PARTICLE_COUNT);
+
+      // Deterministic pseudo-random helper so initial silhouette is consistently gorgeous
+      let seed = 20261225;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      }
+
+      // --- SHAPE 1: LAYERED CHRISTMAS TREE (exact silhouette from 0:50-0:55) ---
+      (function buildTreeShape() {
+        const pos = targets.tree.pos;
+        const col = targets.tree.col;
+        const treeHeight = 4.95;
+        const yBottom = -2.42;
+        const tiers = 7;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          // Bias density slightly more toward lower/middle tiers like a real spruce
+          const u = Math.pow(rand(), 0.78);
+          const hNorm = 1.0 - u; // 0 = bottom, 1 = top
+          const y = yBottom + hNorm * treeHeight;
+
+          // Scalloped tier profile: each tier flares outward at its bottom edge
+          const tierFloat = hNorm * tiers;
+          const tierFrac = tierFloat - Math.floor(tierFloat);
+          const tierFlare = Math.pow(1.0 - tierFrac, 0.72) * 0.42 + 0.58;
+
+          // Overall conical taper
+          const maxRadius = (1.0 - Math.pow(hNorm, 1.08)) * 2.15 * tierFlare + 0.04;
+
+          // Angular branch lobes (7-9 drooping boughs per tier)
+          const angle = rand() * Math.PI * 2;
+          const lobeCount = Math.max(5, Math.round(9 - hNorm * 3));
+          const lobeMod = 0.8 + 0.24 * Math.sin(angle * lobeCount + Math.floor(tierFloat) * 1.3);
+
+          // Concentrate more particles near outer bough shell for crisp glittering edges
+          const radialShell = rand() < 0.74 ? (0.62 + 0.38 * Math.pow(rand(), 0.45)) : (rand() * 0.65);
+          const r = maxRadius * lobeMod * radialShell;
+
+          // Slight downward droop on outer branch tips
+          const droop = -0.16 * radialShell * (1.0 - hNorm * 0.75);
+
+          pos[i * 3] = Math.cos(angle) * r;
+          pos[i * 3 + 1] = y + droop;
+          pos[i * 3 + 2] = Math.sin(angle) * r;
+
+          // Color palette: crisp snow white, silver, subtle icy tint, occasional warm gold glint
+          const cRoll = rand();
+          const c = new THREE.Color();
+          if (cRoll < 0.62) {
+            // Crisp bright white-silver
+            const v = 0.82 + rand() * 0.18;
+            c.setRGB(v, v, Math.min(1, v * 1.03));
+          } else if (cRoll < 0.85) {
+            // Soft cool silver-grey for 3D depth
+            const v = 0.52 + rand() * 0.25;
+            c.setRGB(v * 0.94, v * 0.97, v * 1.04);
+          } else {
+            // Subtle champagne-gold twinkle accents
+            c.setRGB(0.96, 0.84, 0.58);
+          }
+
+          col[i * 3] = c.r;
+          col[i * 3 + 1] = c.g;
+          col[i * 3 + 2] = c.b;
+
+          phases[i] = rand() * Math.PI * 2;
+          baseSizes[i] = 0.045 + Math.pow(rand(), 2.2) * 0.095;
+        }
+      })();
+
+      // --- SHAPE 2: TRUE 3D ROUND ANGEL BELL (equal radius around axis + angel head handle + two angel wings) ---
+      (function buildBellShape() {
+        const pos = targets.bell.pos;
+        const col = targets.bell.col;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const section = rand();
+          let x = 0, y = 0, z = 0;
+          const c = new THREE.Color();
+
+          if (section < 0.56) {
+            // TRUE 3D rotational bell body (equal radius in X and Z around the vertical Y axis!)
+            const t = rand(); // 0 = crown top, 1 = bottom flared rim
+            let rProfile;
+            if (t < 0.24) {
+              // Smooth rounded upper shoulder dome
+              const a = (t / 0.24) * (Math.PI / 2);
+              rProfile = 0.24 + Math.sin(a) * 0.68;
+              y = 1.24 - (1.0 - Math.cos(a)) * 0.44;
+            } else if (t < 0.84) {
+              // Graceful bell waist flaring outward
+              const u = (t - 0.24) / 0.60;
+              rProfile = 0.92 + u * 0.34 + Math.pow(u, 2.6) * 0.54;
+              y = 0.80 - u * 1.92;
+            } else {
+              // Thickened decorative bottom rim lip
+              const u = (t - 0.84) / 0.16;
+              rProfile = 1.80 - u * 0.08;
+              y = -1.12 - Math.sin(u * Math.PI) * 0.13;
+            }
+
+            const angle = rand() * Math.PI * 2;
+            const r = rProfile + (rand() - 0.5) * 0.06;
+            // Identical radius around the Y axis (true 3D circular cross-section, NOT flattened!)
+            x = Math.cos(angle) * r;
+            z = Math.sin(angle) * r;
+
+            // Warm champagne-gold & silver bell shimmer
+            const rimGlow = t > 0.82 ? 0.14 : 0.0;
+            const warmMix = 0.45 + 0.35 * Math.cos(angle) + rimGlow;
+            c.setRGB(
+              Math.min(1, 0.82 + warmMix * 0.18),
+              Math.min(1, 0.76 + warmMix * 0.14),
+              Math.min(1, 0.74 - warmMix * 0.20 + rimGlow * 0.3)
+            );
+          } else if (section < 0.63) {
+            // True 3D spherical clapper underneath the bell
+            const u = rand();
+            const v = rand();
+            const theta = u * Math.PI * 2;
+            const phi = Math.acos(2 * v - 1);
+            const rr = 0.28 * (0.75 + 0.25 * rand());
+            x = rr * Math.sin(phi) * Math.cos(theta);
+            y = -1.52 + rr * Math.cos(phi);
+            z = rr * Math.sin(phi) * Math.sin(theta);
+            c.setRGB(0.98, 0.84, 0.54);
+          } else if (section < 0.75) {
+            // Angel Head + Neck Collar + Floating Golden Halo as the top handle of the bell!
+            const headPart = rand();
+            if (headPart < 0.62) {
+              // True 3D spherical angel head
+              const theta = rand() * Math.PI * 2;
+              const phi = Math.acos(2 * rand() - 1);
+              const hr = 0.34 * (0.86 + 0.14 * rand());
+              x = hr * Math.sin(phi) * Math.cos(theta);
+              y = 1.76 + hr * Math.cos(phi);
+              z = hr * Math.sin(phi) * Math.sin(theta);
+              c.setRGB(0.98, 0.94, 0.86);
+            } else if (headPart < 0.76) {
+              // Sculpted neck / shoulders pedestal joining head to bell crown
+              const theta = rand() * Math.PI * 2;
+              const hFrac = rand();
+              const nr = 0.15 + (1 - hFrac) * 0.16;
+              x = Math.cos(theta) * nr;
+              y = 1.24 + hFrac * 0.26;
+              z = Math.sin(theta) * nr;
+              c.setRGB(0.96, 0.86, 0.64);
+            } else {
+              // Glowing golden halo ring floating above the angel's head
+              const theta = rand() * Math.PI * 2;
+              const haloR = 0.34 + (rand() - 0.5) * 0.05;
+              x = Math.cos(theta) * haloR;
+              y = 2.24 + (rand() - 0.5) * 0.035;
+              z = Math.sin(theta) * haloR;
+              c.setRGB(1.0, 0.88, 0.52);
+            }
+          } else {
+            // Two symmetrical sculpted 3D Angel Wings sweeping gracefully from the angel's shoulders / upper bell!
+            const side = rand() < 0.5 ? -1 : 1;
+            const span = rand(); // 0 = near shoulder, 1 = wing tip
+            const featherLayer = rand(); // 0 = upper leading edge, 1 = lower feathered trailing edge
+
+            // Sweeping upward arch for the upper wing curve, tapering elegantly into feathered tiers below
+            const wx = 0.28 + Math.pow(span, 0.82) * 1.62;
+            const upperArch = 1.48 + Math.sin(span * Math.PI * 0.78) * 0.72 + span * 0.16;
+            const wingDepth = (0.82 * Math.sin(Math.pow(span, 0.68) * Math.PI) + 0.18 * (1 - span));
+            // Subtle feather scallops along trailing edge
+            const featherNotch = Math.sin(span * Math.PI * 5.0) * 0.08 * featherLayer;
+            const wy = upperArch - featherLayer * wingDepth + featherNotch;
+
+            // Natural 3D backward sweep & slight wing-cupping thickness
+            const wz = -0.10 - Math.pow(span, 1.35) * 0.52 + (rand() - 0.5) * 0.12;
+
+            x = side * wx;
+            y = wy;
+            z = wz;
+
+            // Luminous pearl-white inner feathers with warm golden tips
+            const tipGold = Math.pow(span, 1.4);
+            c.setRGB(
+              0.96 + tipGold * 0.04,
+              0.95 - tipGold * 0.08,
+              0.98 - tipGold * 0.34
+            );
+          }
+
+          pos[i * 3] = x;
+          pos[i * 3 + 1] = y;
+          pos[i * 3 + 2] = z;
+          col[i * 3] = c.r;
+          col[i * 3 + 1] = c.g;
+          col[i * 3 + 2] = c.b;
+        }
+      })();
+
+      // --- SHAPE 3: 6-FOLD CRYSTALLINE SNOWFLAKE ---
+      (function buildSnowflakeShape() {
+        const pos = targets.flake.pos;
+        const col = targets.flake.col;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const arm = Math.floor(rand() * 6);
+          const baseAngle = (arm * Math.PI) / 3;
+          const part = rand();
+          let lx = 0, ly = 0;
+          const lz = (rand() - 0.5) * 0.22;
+
+          if (part < 0.48) {
+            // Main spoke
+            const d = rand() * 2.35;
+            lx = d;
+            ly = (rand() - 0.5) * 0.12;
+          } else if (part < 0.78) {
+            // Outer chevron branches
+            const branchPos = rand() < 0.5 ? 1.15 : 1.72;
+            const side = rand() < 0.5 ? 1 : -1;
+            const len = rand() * (branchPos > 1.4 ? 0.65 : 0.92);
+            const bAngle = side * (Math.PI / 3);
+            lx = branchPos + Math.cos(bAngle) * len;
+            ly = Math.sin(bAngle) * len + (rand() - 0.5) * 0.08;
+          } else {
+            // Inner hexagonal crystal ring
+            const d = 0.55 + (rand() - 0.5) * 0.09;
+            const nextAngle = Math.PI / 3;
+            const t = rand();
+            lx = d * (1 - t) + d * Math.cos(nextAngle) * t;
+            ly = d * Math.sin(nextAngle) * t;
+          }
+
+          const rx = lx * Math.cos(baseAngle) - ly * Math.sin(baseAngle);
+          const ry = lx * Math.sin(baseAngle) + ly * Math.cos(baseAngle);
+
+          pos[i * 3] = rx;
+          pos[i * 3 + 1] = ry + 0.05;
+          pos[i * 3 + 2] = lz;
+
+          const c = new THREE.Color();
+          const iceRoll = rand();
+          if (iceRoll < 0.65) {
+            c.setRGB(0.88, 0.94, 1.0);
+          } else if (iceRoll < 0.88) {
+            c.setRGB(0.68, 0.82, 0.98);
+          } else {
+            c.setRGB(0.98, 0.88, 0.68);
+          }
+          col[i * 3] = c.r;
+          col[i * 3 + 1] = c.g;
+          col[i * 3 + 2] = c.b;
+        }
+      })();
+
+      // --- SHAPE 4: 3D LUMINOUS GIFT BOX WITH DECORATIVE RIBBON BOW ---
+      (function buildGiftShape() {
+        const pos = targets.gift.pos;
+        const col = targets.gift.col;
+
+        const halfW = 1.02;
+        const boxBottom = -1.62;
+        const boxTop = 0.04;
+        const lidHalfW = 1.11;
+        const lidTop = 0.42;
+        const ribbonHalf = 0.17;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const r = rand();
+          let x = 0, y = 0, z = 0;
+          const c = new THREE.Color();
+
+          if (r < 0.44) {
+            // 1. 3D Gift Box Body (4 side walls + bottom + bright wireframe edges)
+            const edgePick = rand();
+            if (edgePick < 0.24) {
+              const eIdx = Math.floor(rand() * 12);
+              const t = rand() * 2 - 1;
+              if (eIdx < 4) {
+                const sx = (eIdx & 1) ? 1 : -1;
+                const sz = (eIdx & 2) ? 1 : -1;
+                x = sx * halfW;
+                z = sz * halfW;
+                y = boxBottom + rand() * (boxTop - boxBottom);
+              } else if (eIdx < 8) {
+                const a = eIdx - 4;
+                y = boxBottom;
+                if (a < 2) { x = t * halfW; z = (a === 0 ? -1 : 1) * halfW; }
+                else { z = t * halfW; x = (a === 2 ? -1 : 1) * halfW; }
+              } else {
+                const a = eIdx - 8;
+                y = boxTop;
+                if (a < 2) { x = t * halfW; z = (a === 0 ? -1 : 1) * halfW; }
+                else { z = t * halfW; x = (a === 2 ? -1 : 1) * halfW; }
+              }
+              c.setRGB(0.96, 0.96, 1.0);
+            } else {
+              const face = Math.floor(rand() * 5);
+              const u = (rand() * 2 - 1) * halfW;
+              const v = boxBottom + rand() * (boxTop - boxBottom);
+              if (face === 0) { x = u; y = v; z = halfW; }
+              else if (face === 1) { x = u; y = v; z = -halfW; }
+              else if (face === 2) { x = halfW; y = v; z = u; }
+              else if (face === 3) { x = -halfW; y = v; z = u; }
+              else { x = u; y = boxBottom; z = (rand() * 2 - 1) * halfW; }
+
+              if (rand() < 0.72) c.setRGB(0.84, 0.89, 0.98);
+              else c.setRGB(0.96, 0.92, 0.82);
+            }
+          } else if (r < 0.58) {
+            // 2. Slightly Overhanging 3D Gift Lid (sides + top surface + glowing rim)
+            const lidPart = rand();
+            if (lidPart < 0.45) {
+              x = (rand() * 2 - 1) * lidHalfW;
+              z = (rand() * 2 - 1) * lidHalfW;
+              y = lidTop;
+            } else {
+              const side = Math.floor(rand() * 4);
+              const u = (rand() * 2 - 1) * lidHalfW;
+              const v = boxTop + rand() * (lidTop - boxTop);
+              if (side === 0) { x = u; y = v; z = lidHalfW; }
+              else if (side === 1) { x = u; y = v; z = -lidHalfW; }
+              else if (side === 2) { x = lidHalfW; y = v; z = u; }
+              else { x = -lidHalfW; y = v; z = u; }
+            }
+            c.setRGB(0.92, 0.94, 0.99);
+          } else if (r < 0.76) {
+            // 3. Crossed Golden Ribbon Bands wrapping all 4 sides & top of the lid
+            const bandAxis = rand() < 0.5 ? 0 : 1;
+            const seg = rand();
+            const bandOff = (rand() * 2 - 1) * ribbonHalf;
+            const proud = 0.04;
+            if (seg < 0.32) {
+              y = lidTop + proud;
+              if (bandAxis === 0) { x = (rand() * 2 - 1) * (lidHalfW + proud); z = bandOff; }
+              else { z = (rand() * 2 - 1) * (lidHalfW + proud); x = bandOff; }
+            } else {
+              const sideSign = rand() < 0.5 ? 1 : -1;
+              y = boxBottom + rand() * (lidTop - boxBottom);
+              const wHere = y >= boxTop ? (lidHalfW + proud) : (halfW + proud);
+              if (bandAxis === 0) { x = sideSign * wHere; z = bandOff; }
+              else { z = sideSign * wHere; x = bandOff; }
+            }
+            if (rand() < 0.65) c.setRGB(1.0, 0.85, 0.44);
+            else c.setRGB(1.0, 0.94, 0.74);
+          } else {
+            // 4. Sculpted 3D Decorative Ribbon Bow on top of the lid (central knot + 4 arched loops + 2 flowing tails)
+            const bowPart = rand();
+            if (bowPart < 0.14) {
+              const theta = rand() * Math.PI * 2;
+              const phi = Math.acos(2 * rand() - 1);
+              const rk = 0.21 * Math.pow(rand(), 0.35);
+              x = rk * Math.sin(phi) * Math.cos(theta);
+              y = lidTop + 0.16 + rk * 0.78 * Math.cos(phi);
+              z = rk * Math.sin(phi) * Math.sin(theta);
+              c.setRGB(1.0, 0.95, 0.78);
+            } else if (bowPart < 0.84) {
+              const loopIdx = Math.floor(rand() * 4);
+              const baseAng = (loopIdx * Math.PI) / 2 + Math.PI / 4;
+              const u = rand() * Math.PI;
+              const wRibbon = (rand() * 2 - 1) * 0.20;
+              const radial = Math.sin(u) * 0.88 + Math.sin(u * 2) * 0.10;
+              const up = Math.sin(u) * 0.86 + (1 - Math.cos(u)) * 0.14;
+              const cosA = Math.cos(baseAng);
+              const sinA = Math.sin(baseAng);
+              x = radial * cosA - wRibbon * sinA;
+              z = radial * sinA + wRibbon * cosA;
+              y = lidTop + 0.14 + up;
+              if (rand() < 0.6) c.setRGB(1.0, 0.87, 0.48);
+              else c.setRGB(1.0, 0.96, 0.80);
+            } else {
+              const tailSign = rand() < 0.5 ? 1 : -1;
+              const t = rand();
+              const wTail = (rand() * 2 - 1) * 0.13;
+              const ang = tailSign > 0 ? 0.38 : (Math.PI + 0.38);
+              const dist = 0.16 + t * 0.92;
+              const wave = Math.sin(t * Math.PI * 1.4) * 0.14;
+              x = Math.cos(ang) * dist - Math.sin(ang) * (wTail + wave * 0.4);
+              z = Math.sin(ang) * dist + Math.cos(ang) * (wTail + wave * 0.4);
+              y = lidTop + 0.14 * (1 - t) + Math.max(0, wave) * 0.65;
+              c.setRGB(1.0, 0.84, 0.42);
+            }
+          }
+
+          pos[i * 3] = x;
+          pos[i * 3 + 1] = y;
+          pos[i * 3 + 2] = z;
+          col[i * 3] = c.r;
+          col[i * 3 + 1] = c.g;
+          col[i * 3 + 2] = c.b;
+        }
+      })();
+
+      // Initialize geometry with tree positions & colors
+      const currentPos = new Float32Array(targets.tree.pos);
+      const currentCol = new Float32Array(targets.tree.col);
+      const fromPos = new Float32Array(targets.tree.pos);
+      const fromCol = new Float32Array(targets.tree.col);
+
+      const particleGeom = new THREE.BufferGeometry();
+      particleGeom.setAttribute('position', new THREE.BufferAttribute(currentPos, 3));
+      particleGeom.setAttribute('color', new THREE.BufferAttribute(currentCol, 3));
+      particleGeom.setAttribute('aSize', new THREE.BufferAttribute(baseSizes, 1));
+      particleGeom.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+      // Custom ShaderMaterial for crisp sparkling circular particles with twinkle
+      const particleMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+          uTexture: { value: particleTex }
+        },
+        vertexShader: `
+          attribute float aSize;
+          attribute float aPhase;
+          varying vec3 vColor;
+          varying float vAlpha;
+          uniform float uTime;
+          uniform float uPixelRatio;
+
+          void main() {
+            vColor = color;
+            float twinkle = 0.68 + 0.32 * sin(uTime * 2.6 + aPhase * 3.0);
+            vAlpha = twinkle;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * uPixelRatio * (340.0 / -mvPosition.z) * (0.85 + 0.3 * twinkle);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uTexture;
+          varying vec3 vColor;
+          varying float vAlpha;
+
+          void main() {
+            vec4 tex = texture2D(uTexture, gl_PointCoord);
+            if (tex.a < 0.04) discard;
+            gl_FragColor = vec4(vColor, tex.a * vAlpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexColors: true
+      });
+
+      const particlePoints = new THREE.Points(particleGeom, particleMat);
+      heroGroup.add(particlePoints);
+
+      // Radiant breathing light auras behind the tree star topper
+      const starAuraOuterMat = new THREE.SpriteMaterial({
+        map: starAuraTex,
+        color: 0xffdf85,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const starAuraOuter = new THREE.Sprite(starAuraOuterMat);
+      starAuraOuter.position.set(0, 2.62, -0.02);
+      starAuraOuter.scale.set(1.25, 1.25, 1);
+      heroGroup.add(starAuraOuter);
+
+      const starAuraInnerMat = new THREE.SpriteMaterial({
+        map: starAuraTex,
+        color: 0xfff7dc,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const starAuraInner = new THREE.Sprite(starAuraInnerMat);
+      starAuraInner.position.set(0, 2.62, -0.01);
+      starAuraInner.scale.set(0.82, 0.82, 1);
+      heroGroup.add(starAuraInner);
+
+      // --- SHAPE 5: LUMINOUS SNOW GLOBE ("Jucărie") WITH WOODEN BASE, WINTER SCENE & SHAKE-TO-SNOW ---
+      const GLOBE_CENTER_Y = 0.42;
+      const GLOBE_RADIUS = 1.68;
+      const GLOBE_INNER_R = 1.54;
+      const GLOBE_FLOOR_Y = -0.74;
+      const GLOBE_SNOW_START = 3550;
+      const GLOBE_SNOW_COUNT = PARTICLE_COUNT - GLOBE_SNOW_START;
+
+      const globeSnowPos = new Float32Array(GLOBE_SNOW_COUNT * 3);
+      const globeSnowVel = new Float32Array(GLOBE_SNOW_COUNT * 3);
+      const globeSnowPhase = new Float32Array(GLOBE_SNOW_COUNT);
+      let globeShakeEnergy = 0;
+      let globeShakeOsc = 0;
+
+      function triggerGlobeShake(intensity = 1.0) {
+        const power = Math.max(0.35, Math.min(1.4, intensity));
+        globeShakeEnergy = Math.min(1.35, Math.max(globeShakeEnergy, power));
+        for (let k = 0; k < GLOBE_SNOW_COUNT; k++) {
+          const i3 = k * 3;
+          const x = globeSnowPos[i3];
+          const y = globeSnowPos[i3 + 1];
+          const z = globeSnowPos[i3 + 2];
+          const rHoriz = Math.hypot(x, z) + 0.001;
+          const tangX = -z / rHoriz;
+          const tangZ = x / rHoriz;
+          const swirlSpeed = (0.9 + Math.random() * 1.9) * power;
+          const liftBoost = (y < GLOBE_FLOOR_Y + 0.25 ? 1.85 : 0.95) * power;
+          globeSnowVel[i3] += tangX * swirlSpeed + (Math.random() - 0.5) * 1.6 * power;
+          globeSnowVel[i3 + 1] += (0.85 + Math.random() * 1.65) * liftBoost;
+          globeSnowVel[i3 + 2] += tangZ * swirlSpeed + (Math.random() - 0.5) * 1.6 * power;
+        }
+        if (soundEnabled) {
+          playChimeNote(1174.66, 0.05);
+          setTimeout(() => { if (soundEnabled) playChimeNote(1567.98, 0.04); }, 85);
+        }
+      }
+
+      (function buildGlobeShape() {
+        const pos = targets.globe.pos;
+        const col = targets.globe.col;
+
+        function setPt(idx, x, y, z, r, g, b) {
+          const i3 = idx * 3;
+          pos[i3] = x;
+          pos[i3 + 1] = y;
+          pos[i3 + 2] = z;
+          col[i3] = r;
+          col[i3 + 1] = g;
+          col[i3 + 2] = b;
+        }
+
+        function baseProfileR(t) {
+          // Sculpted turned wooden pedestal: flared bottom plinth -> concave waist -> beveled upper collar
+          if (t < 0.16) {
+            const u = t / 0.16;
+            return 1.48 - 0.10 * Math.sin(u * Math.PI * 0.5);
+          } else if (t < 0.78) {
+            const u = (t - 0.16) / 0.62;
+            return 1.38 - 0.24 * Math.sin(u * Math.PI) - 0.12 * u;
+          } else {
+            const u = (t - 0.78) / 0.22;
+            return 1.26 - 0.08 * u + 0.05 * Math.sin(u * Math.PI);
+          }
+        }
+
+        let ptr = 0;
+
+        // 1. Sculpted Wooden Base (0..1049)
+        const baseYMin = -2.26;
+        const baseYMax = -0.82;
+        for (let n = 0; n < 1050; n++, ptr++) {
+          if (n < 780) {
+            // Turned wooden shell
+            const t = rand();
+            const y = baseYMin + t * (baseYMax - baseYMin);
+            const r = baseProfileR(t) + (rand() - 0.5) * 0.025;
+            const theta = rand() * Math.PI * 2;
+            const x = Math.cos(theta) * r;
+            const z = Math.sin(theta) * r;
+            // Subtle wood grain & warm brass collar highlight near top/bottom rims
+            const isBrassTrim = t > 0.86 || t < 0.07;
+            const grain = 0.88 + 0.16 * Math.sin(theta * 6 + t * 14);
+            if (isBrassTrim) {
+              setPt(ptr, x, y, z, 1.0, 0.84, 0.44);
+            } else {
+              setPt(ptr, x, y, z, Math.min(1, 0.86 * grain), Math.min(1, 0.56 * grain), Math.min(1, 0.25 * grain));
+            }
+          } else if (n < 940) {
+            // Crisp upper & lower pedestal bevel rings
+            const isTop = n < 860;
+            const t = isTop ? 0.94 : 0.03;
+            const y = baseYMin + t * (baseYMax - baseYMin);
+            const r = baseProfileR(t) + 0.015;
+            const theta = ((n % 80) / 80) * Math.PI * 2 + rand() * 0.04;
+            setPt(ptr, Math.cos(theta) * r, y, Math.sin(theta) * r, 1.0, 0.87, 0.50);
+          } else {
+            // Front engraved golden nameplate plaque on wooden pedestal
+            const u = (rand() - 0.5) * 0.72;
+            const v = (rand() - 0.5) * 0.28;
+            const t = 0.48 + v * 0.45;
+            const y = baseYMin + t * (baseYMax - baseYMin);
+            const r = baseProfileR(t) + 0.045;
+            const ang = Math.PI * 0.5 + u * 0.58;
+            setPt(ptr, Math.cos(ang) * r, y, Math.sin(ang) * r, 1.0, 0.90, 0.56);
+          }
+        }
+
+        // 2. Crystal Glass Sphere Shell (1050..2199)
+        const glassCount = 1150;
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+        for (let n = 0; n < glassCount; n++, ptr++) {
+          if (n < 970) {
+            // Even Fibonacci lattice across the glass dome above the wooden collar
+            const u = (n + 0.5) / 970;
+            // cosPhi from 1 (north pole) down to -0.75 (collar seat)
+            const cosPhi = 1 - u * 1.75;
+            const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
+            const theta = n * goldenAngle;
+            const r = GLOBE_RADIUS + (rand() - 0.5) * 0.014;
+            const x = sinPhi * Math.cos(theta) * r;
+            const y = GLOBE_CENTER_Y + cosPhi * r;
+            const z = sinPhi * Math.sin(theta) * r;
+            // Cool crystal-glass shimmer, slightly brighter near silhouette rim & top crown
+            const sheen = 0.76 + 0.24 * Math.abs(cosPhi);
+            setPt(ptr, x, y, z, 0.76 * sheen + 0.14, 0.87 * sheen + 0.10, 0.98);
+          } else {
+            // Two glossy curved specular reflection arcs on the glass surface
+            const isMainArc = n < 1095;
+            const t = rand();
+            const phi = isMainArc ? (0.34 + t * 0.78) : (1.55 + t * 0.48);
+            const theta = isMainArc
+              ? (Math.PI * 0.72 + Math.sin(t * Math.PI) * 0.10 + (rand() - 0.5) * 0.08)
+              : (Math.PI * 0.20 + (rand() - 0.5) * 0.08);
+            const r = GLOBE_RADIUS + 0.018;
+            const x = Math.sin(phi) * Math.cos(theta) * r;
+            const y = GLOBE_CENTER_Y + Math.cos(phi) * r;
+            const z = Math.sin(phi) * Math.sin(theta) * r;
+            setPt(ptr, x, y, z, 0.96, 0.98, 1.0);
+          }
+        }
+
+        // 3A. Interior Snowy Ground Mound (2200..2519)
+        for (let n = 0; n < 320; n++, ptr++) {
+          const rad = Math.sqrt(rand()) * 1.14;
+          const theta = rand() * Math.PI * 2;
+          const x = Math.cos(theta) * rad;
+          const z = Math.sin(theta) * rad;
+          // Gentle snowdrift hills inside the base of the dome
+          const hill = 0.11 * Math.cos(rad * 1.35) + 0.04 * Math.sin(x * 3.0 + z * 2.5);
+          const y = GLOBE_FLOOR_Y + hill + (rand() - 0.5) * 0.03;
+          setPt(ptr, x, y, z, 0.95, 0.97, 1.0);
+        }
+
+        // 3B. Cozy Alpine Cottage inside the Globe (2520..3069)
+        const hx = -0.34, hz = 0.06, hy = GLOBE_FLOOR_Y + 0.03;
+        const hw = 0.68, hd = 0.56, hh = 0.50, roofH = 0.36;
+        for (let n = 0; n < 550; n++, ptr++) {
+          if (n < 210) {
+            // Cabin walls (4 sides)
+            const side = n % 4;
+            const u = (rand() - 0.5);
+            const v = rand();
+            let x = hx, y = hy + v * hh, z = hz;
+            if (side === 0) { x = hx + u * hw; z = hz + hd * 0.5; }
+            else if (side === 1) { x = hx + u * hw; z = hz - hd * 0.5; }
+            else if (side === 2) { x = hx - hw * 0.5; z = hz + u * hd; }
+            else { x = hx + hw * 0.5; z = hz + u * hd; }
+            setPt(ptr, x, y, z, 0.92, 0.74, 0.46);
+          } else if (n < 395) {
+            // Pitched snowy gable roof with overhanging eaves
+            const slopeSide = (n % 2 === 0) ? 1 : -1;
+            const sFrac = rand(); // 0 at ridge, 1 at eave
+            const zFrac = (rand() - 0.5) * (hd + 0.14);
+            const x = hx + slopeSide * sFrac * (hw * 0.5 + 0.09);
+            const y = hy + hh + roofH * (1 - sFrac) + (rand() - 0.5) * 0.025;
+            const z = hz + zFrac;
+            setPt(ptr, x, y, z, 0.97, 0.98, 1.0);
+          } else if (n < 495) {
+            // Glowing warm golden windows & cozy door on front/side walls
+            const part = n % 4;
+            let x, y, z;
+            if (part === 0) { // Left front window
+              x = hx - 0.17 + (rand() - 0.5) * 0.13;
+              y = hy + 0.28 + (rand() - 0.5) * 0.14;
+              z = hz + hd * 0.5 + 0.02;
+            } else if (part === 1) { // Right front window
+              x = hx + 0.17 + (rand() - 0.5) * 0.13;
+              y = hy + 0.28 + (rand() - 0.5) * 0.14;
+              z = hz + hd * 0.5 + 0.02;
+            } else if (part === 2) { // Warm front door
+              x = hx + (rand() - 0.5) * 0.12;
+              y = hy + rand() * 0.24;
+              z = hz + hd * 0.5 + 0.02;
+            } else { // Side window
+              x = hx + hw * 0.5 + 0.02;
+              y = hy + 0.27 + (rand() - 0.5) * 0.14;
+              z = hz + (rand() - 0.5) * 0.16;
+            }
+            setPt(ptr, x, y, z, 1.0, 0.87, 0.40);
+          } else {
+            // Little chimney + curling luminous smoke wisp
+            const isSmoke = n >= 522;
+            if (!isSmoke) {
+              const cx = hx + 0.18 + (rand() - 0.5) * 0.11;
+              const cz = hz - 0.10 + (rand() - 0.5) * 0.11;
+              const cy = hy + hh + 0.18 + rand() * 0.28;
+              setPt(ptr, cx, cy, cz, 0.88, 0.68, 0.44);
+            } else {
+              const t = (n - 522) / 28;
+              const sx = hx + 0.18 + Math.sin(t * 4.5) * 0.07 + t * 0.08;
+              const sy = hy + hh + 0.48 + t * 0.46;
+              const sz = hz - 0.10 + Math.cos(t * 3.8) * 0.05;
+              setPt(ptr, sx, sy, sz, 0.85, 0.90, 0.96);
+            }
+          }
+        }
+
+        // 3C. Two Miniature Christmas Pine Trees inside the Globe (3070..3549)
+        const miniTrees = [
+          { cx: 0.46, cz: 0.14, h: 1.24, rMax: 0.42, count: 290 },
+          { cx: 0.18, cz: -0.42, h: 0.88, rMax: 0.30, count: 190 }
+        ];
+        for (const mt of miniTrees) {
+          for (let n = 0; n < mt.count; n++, ptr++) {
+            const hFrac = Math.pow(rand(), 0.78);
+            const y = GLOBE_FLOOR_Y + 0.06 + hFrac * mt.h;
+            const tierWave = 1.0 + 0.16 * Math.sin(hFrac * Math.PI * 10);
+            const maxR = (1 - hFrac) * mt.rMax * tierWave;
+            const r = maxR * (0.55 + 0.45 * Math.sqrt(rand()));
+            const theta = rand() * Math.PI * 2;
+            const x = mt.cx + Math.cos(theta) * r;
+            const z = mt.cz + Math.sin(theta) * r;
+            if (hFrac > 0.94) {
+              // Tiny golden star topper on mini pine
+              setPt(ptr, mt.cx + (rand() - 0.5) * 0.05, GLOBE_FLOOR_Y + 0.06 + mt.h + 0.04, mt.cz + (rand() - 0.5) * 0.05, 1.0, 0.92, 0.55);
+            } else if (rand() < 0.24) {
+              // Warm gold ornament sparkle
+              setPt(ptr, x, y, z, 1.0, 0.85, 0.45);
+            } else {
+              // Frosted silver-white pine needles
+              setPt(ptr, x, y, z, 0.88, 0.93, 0.98);
+            }
+          }
+        }
+
+        // 4. Live Swirling Interior Snowflakes (3550..4199)
+        for (let k = 0; k < GLOBE_SNOW_COUNT; k++, ptr++) {
+          // Random point uniformly distributed inside upper glass sphere above snowy floor
+          let sx, sy, sz;
+          for (let tries = 0; tries < 12; tries++) {
+            const u = rand();
+            const v = rand();
+            const theta = u * Math.PI * 2;
+            const phi = Math.acos(2 * v - 1);
+            const rad = Math.cbrt(rand()) * (GLOBE_INNER_R - 0.06);
+            sx = rad * Math.sin(phi) * Math.cos(theta);
+            sy = GLOBE_CENTER_Y + rad * Math.cos(phi);
+            sz = rad * Math.sin(phi) * Math.sin(theta);
+            if (sy >= GLOBE_FLOOR_Y + 0.06) break;
+          }
+          if (sy < GLOBE_FLOOR_Y + 0.06) sy = GLOBE_FLOOR_Y + 0.12 + rand() * 1.4;
+          const k3 = k * 3;
+          globeSnowPos[k3] = sx;
+          globeSnowPos[k3 + 1] = sy;
+          globeSnowPos[k3 + 2] = sz;
+          globeSnowVel[k3] = (rand() - 0.5) * 0.14;
+          globeSnowVel[k3 + 1] = -(0.12 + rand() * 0.22);
+          globeSnowVel[k3 + 2] = (rand() - 0.5) * 0.14;
+          globeSnowPhase[k] = rand() * Math.PI * 2;
+          const bright = 0.88 + rand() * 0.12;
+          setPt(ptr, sx, sy, sz, bright, Math.min(1, bright + 0.03), 1.0);
+        }
+      })();
+
+      // Crisp 8-point celestial star topper (exact same shape as the star under 2027, at tree topper scale)
+      const starMat = new THREE.SpriteMaterial({
+        map: starTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const starSprite = new THREE.Sprite(starMat);
+      starSprite.position.set(0, 2.62, 0);
+      starSprite.scale.set(0.80, 0.80, 1);
+      heroGroup.add(starSprite);
+
+      // Morph state
+      let activeShape = 'tree';
+      let morphProgress = 1.0;
+      const MORPH_DURATION = 1.65;
+
+      let globeHintTimer = null;
+      function showTemporaryHint(text, durationMs = 4800) {
+        const hint = document.getElementById('hint-toast');
+        if (!hint) return;
+        hint.textContent = text;
+        hint.classList.remove('fade-out');
+        if (globeHintTimer) clearTimeout(globeHintTimer);
+        globeHintTimer = setTimeout(() => {
+          hint.classList.add('fade-out');
+        }, durationMs);
+      }
+
+      function morphToShape(nextShape) {
+        if (nextShape === 'globe' && activeShape === 'globe' && morphProgress >= 0.85) {
+          triggerGlobeShake(1.15);
+          return;
+        }
+        if (nextShape === activeShape && morphProgress >= 1.0) return;
+        fromPos.set(currentPos);
+        fromCol.set(currentCol);
+        activeShape = nextShape;
+        morphProgress = 0.0;
+
+        if (nextShape === 'globe') {
+          triggerGlobeShake(0.85);
+          showTemporaryHint('Scutură globul (trage rapid stânga-dreapta) sau apasă pe Jucărie ca să ningă', 5200);
+        }
+
+        // Update active button state
+        ['tree', 'bell', 'flake', 'gift', 'globe'].forEach((key) => {
+          const btn = document.getElementById('btn-shape-' + key);
+          if (btn) btn.classList.toggle('active', key === nextShape);
+        });
+      }
+
+      function snapToShape(shapeKey) {
+        if (!targets[shapeKey]) return;
+        currentPos.set(targets[shapeKey].pos);
+        currentCol.set(targets[shapeKey].col);
+        fromPos.set(targets[shapeKey].pos);
+        fromCol.set(targets[shapeKey].col);
+        activeShape = shapeKey;
+        morphProgress = 1.0;
+        particleGeom.attributes.position.needsUpdate = true;
+        particleGeom.attributes.color.needsUpdate = true;
+        ['tree', 'bell', 'flake', 'gift', 'globe'].forEach((key) => {
+          const btn = document.getElementById('btn-shape-' + key);
+          if (btn) btn.classList.toggle('active', key === shapeKey);
+        });
+      }
+
+      // ==========================================
+      // 4. HANGING 3D DOT-MATRIX BAUBLES (EXACT MATCH TO UPLOADED VIDEO)
+      // ==========================================
+      function createSpecularGlintTexture() {
+        const size = 128;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+
+        // Soft luminous core
+        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.42);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        glow.addColorStop(0.28, 'rgba(235, 240, 248, 0.45)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        // Crisp 4-point specular star glint (matches upper-left star highlight on both video baubles)
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.beginPath();
+        const outer = size * 0.44;
+        const inner = size * 0.11;
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 - Math.PI / 2;
+          const r = i % 2 === 0 ? outer : inner;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(248, 250, 255, 0.92)';
+        ctx.fill();
+        ctx.restore();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const glintTex = createSpecularGlintTexture();
+
+      function createHangingBauble(radius, stringLen, styleType) {
+        const pivot = new THREE.Group();
+
+        // Thin gold vertical hanging thread (both baubles in video hang on warm gold threads)
+        const stringGeom = new THREE.CylinderGeometry(0.0065, 0.0065, stringLen, 8);
+        const stringMat = new THREE.MeshBasicMaterial({
+          color: 0xc8a462,
+          transparent: true,
+          opacity: 0.82
+        });
+        const stringMesh = new THREE.Mesh(stringGeom, stringMat);
+        stringMesh.position.y = -stringLen / 2;
+        pivot.add(stringMesh);
+
+        // Inner dark matte occluder sphere so the front dot-matrix grid stays razor-sharp (just like the video)
+        const sphere = new THREE.Group();
+        sphere.position.y = -stringLen - radius;
+        pivot.add(sphere);
+
+        const coreGeom = new THREE.SphereGeometry(radius * 0.965, 36, 28);
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: styleType === 'bronze' ? 0x0e0d0b : 0x0d1014
+        });
+        const coreMesh = new THREE.Mesh(coreGeom, coreMat);
+        sphere.add(coreMesh);
+
+        // Regular Latitude x Longitude UV dot-matrix grid (exact match to zoomed video baubles!)
+        const latRings = styleType === 'bronze' ? 21 : 24;
+        const lonCols = styleType === 'bronze' ? 38 : 44;
+
+        const positions = [];
+        const colors = [];
+        const sizes = [];
+        const phasesArr = [];
+        const normals = [];
+
+        const isGold = styleType === 'bronze';
+
+        for (let rIdx = 1; rIdx < latRings; rIdx++) {
+          const v = rIdx / latRings; // 0 = top pole, 1 = bottom pole
+          const phi = v * Math.PI;
+          const sinPhi = Math.sin(phi);
+          const cosPhi = Math.cos(phi);
+
+          // Identify decorative bands on the spherical dot grid
+          const isUpperRing = isGold && rIdx === 5;
+          const isLowerRing = isGold && rIdx === latRings - 5;
+          const midRing = latRings * 0.5;
+          const distFromEq = rIdx - midRing;
+
+          for (let cIdx = 0; cIdx < lonCols; cIdx++) {
+            const u = cIdx / lonCols;
+            const theta = u * Math.PI * 2;
+
+            const nx = sinPhi * Math.cos(theta);
+            const ny = cosPhi;
+            const nz = sinPhi * Math.sin(theta);
+
+            const px = nx * radius;
+            const py = ny * radius;
+            const pz = nz * radius;
+
+            // Zigzag wave pattern across the equatorial rows (exact match to video!)
+            const zigPeriod = isGold ? 6 : 7;
+            const zigPhase = (u * zigPeriod) % 1;
+            const zigVal = 1 - Math.abs(zigPhase * 2 - 1) * 2; // -1..+1
+            const waveRow = midRing + zigVal * 1.55;
+            const onZigzag = Math.abs(rIdx - waveRow) < 0.68 && Math.abs(distFromEq) < 2.6;
+            const onEqDot = Math.abs(distFromEq) < 0.65 && (cIdx % 2 === 0);
+
+            const col = new THREE.Color();
+            let dotSize = isGold ? 0.078 : 0.082;
+
+            if (isGold) {
+              // Left gold-bronze dot-matrix bauble (bright crisp dots matching video)
+              if (onZigzag || isUpperRing || isLowerRing) {
+                col.setRGB(1.0, 0.96, 0.84);
+                dotSize = onZigzag ? 0.125 : 0.112;
+              } else if (onEqDot) {
+                col.setRGB(1.0, 0.86, 0.58);
+                dotSize = 0.102;
+              } else {
+                const topBoost = v < 0.26 ? 0.32 : 0.0;
+                col.setRGB(0.88 + topBoost * 0.12, 0.70 + topBoost * 0.22, 0.40 + topBoost * 0.22);
+                dotSize = 0.076 + topBoost * 0.022;
+              }
+            } else {
+              // Right silver-blue dot-matrix bauble (bright crisp dots matching video)
+              if (onZigzag) {
+                col.setRGB(1.0, 0.98, 0.92);
+                dotSize = 0.132;
+              } else if (onEqDot) {
+                col.setRGB(0.92, 0.95, 1.0);
+                dotSize = 0.106;
+              } else {
+                const topBoost = v < 0.26 ? 0.34 : 0.0;
+                col.setRGB(0.60 + topBoost * 0.32, 0.70 + topBoost * 0.26, 0.82 + topBoost * 0.18);
+                dotSize = 0.078 + topBoost * 0.022;
+              }
+            }
+
+            positions.push(px, py, pz);
+            normals.push(nx, ny, nz);
+            colors.push(col.r, col.g, col.b);
+            sizes.push(dotSize);
+            phasesArr.push((rIdx * 0.7 + cIdx * 0.43) % (Math.PI * 2));
+          }
+        }
+
+        const gridGeom = new THREE.BufferGeometry();
+        gridGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        gridGeom.setAttribute('aNormal', new THREE.Float32BufferAttribute(normals, 3));
+        gridGeom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        gridGeom.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
+        gridGeom.setAttribute('aPhase', new THREE.Float32BufferAttribute(phasesArr, 1));
+
+        // Custom Fresnel + depth-aware dot-matrix shader (brighter glowing rim + crisp dots, exact video look!)
+        const gridMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 },
+            uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+            uTexture: { value: particleTex }
+          },
+          vertexShader: `
+            attribute float aSize;
+            attribute float aPhase;
+            attribute vec3 aNormal;
+            varying vec3 vColor;
+            varying float vAlpha;
+            uniform float uTime;
+            uniform float uPixelRatio;
+
+            void main() {
+              vec3 viewNormal = normalize(normalMatrix * aNormal);
+              vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+              vec3 viewDir = normalize(-mvPosition.xyz);
+              float ndotv = clamp(dot(viewNormal, viewDir), 0.0, 1.0);
+
+              // Fresnel rim boost (matches the bright luminous rim & crisp dots in the video)
+              float rim = pow(1.0 - ndotv, 1.25);
+              float twinkle = 0.88 + 0.12 * sin(uTime * 2.4 + aPhase * 2.5);
+
+              vColor = min(vec3(1.0), color * (1.05 + rim * 0.85));
+              vAlpha = (0.85 + rim * 0.15) * twinkle;
+
+              gl_PointSize = aSize * uPixelRatio * (340.0 / -mvPosition.z) * (0.92 + rim * 0.25);
+              gl_Position = projectionMatrix * mvPosition;
+            }
+          `,
+          fragmentShader: `
+            varying vec3 vColor;
+            varying float vAlpha;
+
+            void main() {
+              float d = length(gl_PointCoord - vec2(0.5));
+              if (d > 0.5) discard;
+              float alpha = smoothstep(0.5, 0.22, d);
+              gl_FragColor = vec4(vColor, alpha * vAlpha);
+            }
+          `,
+          transparent: true,
+          depthWrite: false,
+          depthTest: true,
+          vertexColors: true
+        });
+
+        const gridPoints = new THREE.Points(gridGeom, gridMat);
+        sphere.add(gridPoints);
+
+        // Crisp 4-pointed specular star glint on upper-left shoulder (exact match to both baubles in video!)
+        const glintMat = new THREE.SpriteMaterial({
+          map: glintTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const glintSprite = new THREE.Sprite(glintMat);
+        glintSprite.position.set(-radius * 0.44, -stringLen - radius + radius * 0.36, radius * 0.88);
+        glintSprite.scale.set(radius * 0.62, radius * 0.62, 1);
+        pivot.add(glintSprite);
+
+        // Ribbed warm-gold metallic ornament crown cap (both baubles in video have gold ribbed caps!)
+        const capGroup = new THREE.Group();
+        capGroup.position.y = -stringLen;
+
+        const capMat = new THREE.MeshStandardMaterial({
+          color: 0xdab66d,
+          roughness: 0.25,
+          metalness: 0.88
+        });
+
+        const capBodyGeom = new THREE.CylinderGeometry(radius * 0.20, radius * 0.22, radius * 0.20, 20);
+        const capBody = new THREE.Mesh(capBodyGeom, capMat);
+        capBody.position.y = radius * 0.05;
+        capGroup.add(capBody);
+
+        // Vertical fluted ribs on the gold crown
+        const ribCount = 10;
+        const ribGeom = new THREE.CylinderGeometry(radius * 0.017, radius * 0.017, radius * 0.19, 6);
+        for (let r = 0; r < ribCount; r++) {
+          const ang = (r / ribCount) * Math.PI * 2;
+          const rib = new THREE.Mesh(ribGeom, capMat);
+          rib.position.set(Math.cos(ang) * radius * 0.205, radius * 0.05, Math.sin(ang) * radius * 0.205);
+          capGroup.add(rib);
+        }
+
+        // Gold circular eyelet wire loop
+        const ringGeom = new THREE.TorusGeometry(radius * 0.10, radius * 0.018, 10, 24);
+        const ring = new THREE.Mesh(ringGeom, capMat);
+        ring.position.y = radius * 0.23;
+        capGroup.add(ring);
+
+        pivot.add(capGroup);
+
+        return { pivot, sphere, capGroup, particleMat: gridMat, glintSprite };
+      }
+
+      // Top-left gold dot-matrix bauble (smaller, higher) & top-right silver-blue dot-matrix bauble (larger, slightly lower)
+      const leftBauble = createHangingBauble(0.41, 1.15, 'bronze');
+      const rightBauble = createHangingBauble(0.55, 1.65, 'navy');
+      scene.add(leftBauble.pivot);
+      scene.add(rightBauble.pivot);
+
+      // ==========================================
+      // 5. AMBIENT FALLING SNOW / STARFIELD
+      // ==========================================
+      const SNOW_COUNT = 260;
+      const snowPos = new Float32Array(SNOW_COUNT * 3);
+      const snowVel = new Float32Array(SNOW_COUNT * 2); // y speed, phase
+
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        snowPos[i * 3] = (Math.random() - 0.5) * 18;
+        snowPos[i * 3 + 1] = (Math.random() - 0.5) * 11;
+        snowPos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 1.5;
+        snowVel[i * 2] = 0.14 + Math.random() * 0.24;
+        snowVel[i * 2 + 1] = Math.random() * Math.PI * 2;
+      }
+
+      const snowGeom = new THREE.BufferGeometry();
+      snowGeom.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+      const snowMat = new THREE.PointsMaterial({
+        size: 0.085,
+        map: particleTex,
+        color: 0xdbe3f0,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const snowPoints = new THREE.Points(snowGeom, snowMat);
+      scene.add(snowPoints);
+
+      // ==========================================
+      // 6. MINIMALIST SPARKLE FIREWORK BURSTS
+      // ==========================================
+      const fireworks = [];
+
+      function spawnFirework(x, y, z, depthNorm) {
+        // depthNorm: 0.0 = far deep background (dim, sparse, small), 1.0 = close foreground (bright, dense, wide)
+        const dNorm = (typeof depthNorm === 'number')
+          ? Math.max(0, Math.min(1, depthNorm))
+          : Math.max(0, Math.min(1, (z + 6.2) / 7.0));
+
+        const count = Math.round(24 + dNorm * 92);
+        const pos = new Float32Array(count * 3);
+        const dirs = [];
+        const isGold = Math.random() < 0.50;
+        // Strictly two crisp types: Pure Ribbon-Bow Gold (Aurii) & Luminous Silver (Argintii), scaled in intensity by depth
+        const ringColor = isGold
+          ? (dNorm > 0.6 ? 0xffde7a : (dNorm > 0.3 ? 0xffd970 : 0xf2c65a))
+          : (dNorm > 0.6 ? 0xf4f8ff : (dNorm > 0.3 ? 0xdce5f5 : 0xb8c6de));
+
+        for (let i = 0; i < count; i++) {
+          const isInnerCore = dNorm > 0.55 && i % 4 === 0;
+          const theta = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.16;
+          const phi = (Math.random() - 0.5) * 1.05;
+          const baseSpd = isInnerCore ? (0.28 + Math.random() * 0.25) : (0.52 + Math.random() * 0.48);
+          dirs.push({
+            x: Math.cos(theta) * Math.cos(phi) * baseSpd,
+            y: Math.sin(theta) * Math.cos(phi) * baseSpd,
+            z: Math.sin(phi) * baseSpd * 0.42
+          });
+          pos[i * 3] = x;
+          pos[i * 3 + 1] = y;
+          pos[i * 3 + 2] = z;
+        }
+
+        const peakOpacity = 0.32 + dNorm * 0.68;
+        const sparkSize = 0.058 + dNorm * 0.115;
+        const spreadScale = 0.85 + dNorm * 1.15;
+
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          size: sparkSize,
+          map: particleTex,
+          color: ringColor,
+          transparent: true,
+          opacity: peakOpacity,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+
+        const points = new THREE.Points(geom, mat);
+        scene.add(points);
+        fireworks.push({
+          points,
+          geom,
+          mat,
+          dirs,
+          origin: { x, y, z },
+          peakOpacity,
+          spreadScale,
+          age: 0,
+          maxAge: (2.25 - dNorm * 0.5) + Math.random() * 0.45
+        });
+      }
+
+      function spawnAmbientFirework() {
+        const isMobile = window.innerWidth < 768;
+        // Distribute across 3 distinct depth planes: far background, mid-ground, and close foreground
+        const layerRoll = Math.random();
+        let depthNorm, rz, xSpread;
+        if (layerRoll < 0.36) {
+          // Far background (deep sky, softer & sparser)
+          depthNorm = Math.random() * 0.32;
+          rz = -6.2 + Math.random() * 2.2;
+          xSpread = isMobile ? 6.2 : 12.8;
+        } else if (layerRoll < 0.73) {
+          // Mid-ground (balanced density & glow)
+          depthNorm = 0.35 + Math.random() * 0.33;
+          rz = -3.6 + Math.random() * 2.1;
+          xSpread = isMobile ? 4.8 : 9.8;
+        } else {
+          // Foreground (close, dense, brilliant)
+          depthNorm = 0.72 + Math.random() * 0.28;
+          rz = -1.0 + Math.random() * 1.7;
+          xSpread = isMobile ? 4.0 : 8.0;
+        }
+        const rx = (Math.random() - 0.5) * xSpread;
+        const ry = isMobile ? (0.7 + Math.random() * 2.4) : (-0.8 + Math.random() * 3.8);
+        spawnFirework(rx, ry, rz, depthNorm);
+      }
+
+      // ==========================================
+      // 7. RESPONSIVE LAYOUT POSITIONING
+      // ==========================================
+      function updateSceneLayout() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const aspect = w / h;
+
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        const pr = Math.min(window.devicePixelRatio || 1, 2);
+        particleMat.uniforms.uPixelRatio.value = pr;
+        leftBauble.particleMat.uniforms.uPixelRatio.value = pr;
+        rightBauble.particleMat.uniforms.uPixelRatio.value = pr;
+
+        // Compute visible world dimensions at z = 0
+        const vFov = THREE.MathUtils.degToRad(camera.fov);
+        const visibleHeight = 2 * Math.tan(vFov / 2) * camera.position.z;
+        const visibleWidth = visibleHeight * aspect;
+
+        const isMobile = w < 768;
+        if (isMobile) {
+          heroBaseX = 0;
+          heroGroup.position.set(heroBaseX, 1.05, 0);
+          heroGroup.scale.setScalar(0.72);
+        } else {
+          // Place tree cleanly on left half (matching the video frame 0:50-0:55)
+          heroBaseX = -Math.min(visibleWidth * 0.22, 2.85);
+          heroGroup.position.set(heroBaseX, -0.08, 0);
+          heroGroup.scale.setScalar(Math.min(1.02, Math.max(0.76, visibleWidth / 11.5)));
+        }
+
+        // Anchor baubles cleanly at the top edge in top-left and top-right corners
+        const topEdgeY = visibleHeight / 2 + 0.15;
+        const leftX = -visibleWidth * (isMobile ? 0.36 : 0.39);
+        const rightX = visibleWidth * (isMobile ? 0.36 : 0.39);
+
+        leftBauble.pivot.position.set(leftX, topEdgeY, 0.5);
+        rightBauble.pivot.position.set(rightX, topEdgeY, 0.35);
+
+        const baubleScale = isMobile ? 0.72 : Math.min(1.05, Math.max(0.78, visibleWidth / 13.5));
+        leftBauble.pivot.scale.setScalar(baubleScale);
+        rightBauble.pivot.scale.setScalar(baubleScale);
+      }
+
+      window.addEventListener('resize', updateSceneLayout);
+      updateSceneLayout();
+
+      // ==========================================
+      // 8. INTERACTION (DRAG ROTATION, PARALLAX, CLICK FIREWORKS)
+      // ==========================================
+      let isDragging = false;
+      let pointerDownX = 0;
+      let pointerDownY = 0;
+      let dragDeltaX = 0;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let lastPointerT = 0;
+      let lastShakeTriggerT = 0;
+      let manualRotY = 0;
+      let targetParallaxX = 0;
+      let targetParallaxY = 0;
+      let currentParallaxX = 0;
+      let currentParallaxY = 0;
+
+      const raycaster = new THREE.Raycaster();
+      const clickPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.5);
+      const clickPoint = new THREE.Vector3();
+
+      container.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        pointerDownX = e.clientX;
+        pointerDownY = e.clientY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        lastPointerT = performance.now();
+        dragDeltaX = 0;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+        targetParallaxX = nx * 0.35;
+        targetParallaxY = ny * 0.2;
+
+        if (isDragging) {
+          const dx = e.clientX - pointerDownX;
+          manualRotY += (dx - dragDeltaX) * 0.008;
+          dragDeltaX = dx;
+
+          // Detect brisk drag/shake motion while viewing the Snow Globe ("Jucărie")
+          const now = performance.now();
+          const dtMs = Math.max(8, now - lastPointerT);
+          const stepDist = Math.hypot(e.clientX - lastPointerX, e.clientY - lastPointerY);
+          const speedPxPerSec = (stepDist / dtMs) * 1000;
+          if (activeShape === 'globe' && speedPxPerSec > 780 && (now - lastShakeTriggerT) > 320) {
+            lastShakeTriggerT = now;
+            triggerGlobeShake(Math.min(1.25, speedPxPerSec / 1200));
+          }
+          lastPointerX = e.clientX;
+          lastPointerY = e.clientY;
+          lastPointerT = now;
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        const dist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+        // Short click/tap spawns a minimalist firework at that location
+        if (dist < 8) {
+          const ndc = new THREE.Vector2(
+            (e.clientX / window.innerWidth) * 2 - 1,
+            -(e.clientY / window.innerHeight) * 2 + 1
+          );
+          raycaster.setFromCamera(ndc, camera);
+          if (raycaster.ray.intersectPlane(clickPlane, clickPoint)) {
+            spawnFirework(clickPoint.x, clickPoint.y, -0.5);
+            if (soundEnabled) playChimeNote(880 + Math.random() * 440, 0.08);
+          }
+        }
+      });
+
+      // ==========================================
+      // 9. KINETIC TEXT SEQUENCE (MATCHING 0:49 -> 0:52)
+      // ==========================================
+      const phaseYear = document.getElementById('phase-year');
+      const phaseGreeting = document.getElementById('phase-greeting');
+      let sequenceTimer = null;
+
+      function runIntroSequence() {
+        if (sequenceTimer) clearTimeout(sequenceTimer);
+        resetYearSparkler();
+        phaseYear.classList.remove('active');
+        phaseGreeting.classList.remove('active');
+
+        // Reveal 2027 smoothly and keep it permanently displayed above the greeting
+        requestAnimationFrame(() => {
+          phaseYear.classList.add('active');
+        });
+
+        // Launch a gentle opening firework just like 0:50
+        setTimeout(() => spawnFirework(-0.5, 1.5, -1.0), 400);
+
+        // Reveal greeting smoothly below 2027 while keeping 2027 visible
+        sequenceTimer = setTimeout(() => {
+          phaseGreeting.classList.add('active');
+          spawnFirework(1.6, -1.1, -1.2);
+        }, 750);
+      }
+
+      // Fade out top hint after 6 seconds
+      setTimeout(() => {
+        const hint = document.getElementById('hint-toast');
+        if (hint) hint.classList.add('fade-out');
+      }, 6500);
+
+      // ==========================================
+      // 10. SYNTHESIZED HOLIDAY MUSIC BOX (WEB AUDIO API)
+      // ==========================================
+      let audioCtx = null;
+      let soundEnabled = false;
+      let melodyInterval = null;
+      let melodyIndex = 0;
+
+      // Gentle pentatonic/holiday music-box notes (Silent Night / winter celesta vibe)
+      const melodyNotes = [
+        392.00, 440.00, 392.00, 329.63,
+        392.00, 440.00, 392.00, 329.63,
+        587.33, 587.33, 493.88, 523.25,
+        523.25, 392.00, 440.00, 440.00,
+        523.25, 493.88, 440.00, 392.00,
+        440.00, 392.00, 329.63, 0
+      ];
+
+      function playChimeNote(freq, volume) {
+        if (!audioCtx || !freq) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        const overtoneGain = audioCtx.createGain();
+        overtoneGain.gain.setValueAtTime(0.15, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume || 0.06, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+
+        osc.connect(gain);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + 1.9);
+        overtone.stop(now + 1.9);
+      }
+
+      function toggleSound() {
+        soundEnabled = !soundEnabled;
+        const btn = document.getElementById('btn-sound');
+        const label = document.getElementById('label-sound');
+
+        if (soundEnabled) {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          btn.classList.add('active');
+          if (label) label.textContent = 'Oprește';
+          btn.querySelector('svg, i')?.setAttribute('data-lucide', 'volume-2');
+          if (window.lucide) window.lucide.createIcons();
+
+          playChimeNote(melodyNotes[melodyIndex % melodyNotes.length], 0.055);
+          melodyIndex++;
+          if (melodyInterval) clearInterval(melodyInterval);
+          melodyInterval = setInterval(() => {
+            if (!soundEnabled) return;
+            playChimeNote(melodyNotes[melodyIndex % melodyNotes.length], 0.055);
+            melodyIndex++;
+          }, 920);
+        } else {
+          btn.classList.remove('active');
+          if (label) label.textContent = 'Sunet';
+          if (melodyInterval) {
+            clearInterval(melodyInterval);
+            melodyInterval = null;
+          }
+          btn.querySelector('svg, i')?.setAttribute('data-lucide', 'volume-x');
+          if (window.lucide) window.lucide.createIcons();
+        }
+      }
+
+      // ==========================================
+      // 11. UI CONTROLS & PERSONALIZATION MODAL
+      // ==========================================
+      document.getElementById('btn-shape-tree').addEventListener('click', () => morphToShape('tree'));
+      document.getElementById('btn-shape-bell').addEventListener('click', () => morphToShape('bell'));
+      document.getElementById('btn-shape-flake').addEventListener('click', () => morphToShape('flake'));
+      document.getElementById('btn-shape-gift').addEventListener('click', () => morphToShape('gift'));
+      document.getElementById('btn-shape-globe').addEventListener('click', () => morphToShape('globe'));
+
+      document.getElementById('btn-replay').addEventListener('click', () => {
+        morphToShape('tree');
+        runIntroSequence();
+      });
+
+      document.getElementById('btn-firework').addEventListener('click', () => {
+        spawnAmbientFirework();
+        setTimeout(spawnAmbientFirework, 260);
+        if (soundEnabled) playChimeNote(1046.5, 0.07);
+      });
+
+      document.getElementById('btn-midnight').addEventListener('click', () => {
+        jumpNearMidnight();
+        if (soundEnabled) playChimeNote(783.99, 0.06);
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', toggleSound);
+
+      const dock = document.getElementById('control-dock');
+      const topExportBar = document.getElementById('top-export-bar');
+      const topExportToggle = document.getElementById('btn-top-export-toggle');
+      const restoreBtn = document.getElementById('btn-restore-ui');
+
+      function closeTopExportMenu() {
+        if (!topExportBar) return;
+        topExportBar.classList.remove('open');
+        if (topExportToggle) topExportToggle.setAttribute('aria-expanded', 'false');
+      }
+
+      if (topExportBar && topExportToggle) {
+        topExportBar.addEventListener('pointerdown', (e) => e.stopPropagation());
+        topExportBar.addEventListener('click', (e) => e.stopPropagation());
+        topExportToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = topExportBar.classList.toggle('open');
+          topExportToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', (e) => {
+          if (!topExportBar.contains(e.target)) closeTopExportMenu();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeTopExportMenu();
+        });
+      }
+
+      document.getElementById('btn-hide-ui').addEventListener('click', () => {
+        closeTopExportMenu();
+        dock.classList.add('hidden-ui');
+        if (topExportBar) topExportBar.classList.add('hidden-ui');
+        restoreBtn.classList.add('visible');
+      });
+      restoreBtn.addEventListener('click', () => {
+        dock.classList.remove('hidden-ui');
+        if (topExportBar) topExportBar.classList.remove('hidden-ui');
+        restoreBtn.classList.remove('visible');
+      });
+
+      // Modal logic
+      const modal = document.getElementById('customize-modal');
+      const openModal = () => modal.classList.add('open');
+      const closeModal = () => modal.classList.remove('open');
+
+      document.getElementById('btn-customize').addEventListener('click', openModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      document.getElementById('btn-reset-text').addEventListener('click', () => {
+        document.getElementById('input-family').value = 'Cu drag, familia ANDRONIC';
+        document.getElementById('input-year').value = '2027';
+        document.getElementById('input-line1').value = 'Sărbători fericite și';
+        document.getElementById('input-line2').value = 'Crăciun Fericit!';
+        document.getElementById('input-sub').value = 'Fie ca lumina sărbătorilor să vă aducă liniște, sănătate și bucurii alături de cei dragi.';
+        document.getElementById('input-from').value = '';
+      });
+
+      document.getElementById('customize-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const familyVal = document.getElementById('input-family').value.trim();
+        const familyEl = document.getElementById('display-family');
+        familyEl.textContent = familyVal;
+        familyEl.style.display = familyVal ? 'block' : 'none';
+        const yearVal = document.getElementById('input-year').value.trim() || '2027';
+        const line1Val = document.getElementById('input-line1').value.trim();
+        const line2Val = document.getElementById('input-line2').value.trim();
+        const subVal = document.getElementById('input-sub').value.trim();
+        const fromVal = document.getElementById('input-from').value.trim();
+
+        document.getElementById('display-year').textContent = yearVal;
+        rebuildYearPaths(yearVal);
+        resetYearSparkler();
+        document.getElementById('display-line1').textContent = line1Val;
+        document.getElementById('display-line2').textContent = line2Val;
+        document.getElementById('display-sub').textContent = subVal;
+        document.getElementById('display-from').textContent = fromVal;
+
+        closeModal();
+        runIntroSequence();
+      });
+
+      // ==========================================
+      // 11B. SELF-CONTAINED GIF89A ANIMATED EXPORTER
+      // ==========================================
+      const gifModal = document.getElementById('gif-modal');
+      const gifProgressWrap = document.getElementById('gif-progress-wrap');
+      const gifPreviewWrap = document.getElementById('gif-preview-wrap');
+      const gifProgressBar = document.getElementById('gif-progress-bar');
+      const gifStatusText = document.getElementById('gif-status-text');
+      const gifPreviewImg = document.getElementById('gif-preview-img');
+      const gifDownloadLink = document.getElementById('btn-download-gif');
+      const gifMetaInfo = document.getElementById('gif-meta-info');
+
+      let currentGifUrl = null;
+      let isExportingGif = false;
+      let gifCancelRequested = false;
+
+      // Build optimized 256-color palette (charcoal/white + champagne-gold + slate-navy + general RGB)
+      let cachedPalette = null;
+      let cachedRgb555Lut = null;
+
+      function getGifPalette() {
+        if (cachedPalette && cachedRgb555Lut) {
+          return { palette: cachedPalette, lut: cachedRgb555Lut };
+        }
+        const pal = new Uint8Array(256 * 3);
+        let idx = 0;
+
+        // 0..31: Smooth charcoal -> pure white grayscale
+        for (let i = 0; i < 32; i++) {
+          const t = i / 31;
+          const v = Math.round(10 + t * 245);
+          pal[idx * 3] = v;
+          pal[idx * 3 + 1] = v;
+          pal[idx * 3 + 2] = Math.min(255, Math.round(v * 1.02));
+          idx++;
+        }
+
+        // 32..95: Warm bronze & champagne-gold ramp (for 2027, Crăciun Fericit!, star, bronze bauble)
+        for (let i = 0; i < 64; i++) {
+          const t = i / 63;
+          const r = Math.round(20 + Math.pow(t, 0.78) * 235);
+          const g = Math.round(16 + Math.pow(t, 0.88) * 218);
+          const b = Math.round(12 + Math.pow(t, 1.25) * 165);
+          pal[idx * 3] = r;
+          pal[idx * 3 + 1] = g;
+          pal[idx * 3 + 2] = b;
+          idx++;
+        }
+
+        // 96..143: Deep slate-navy & icy silver-blue ramp (for right bauble & snowflake)
+        for (let i = 0; i < 48; i++) {
+          const t = i / 47;
+          const r = Math.round(14 + Math.pow(t, 1.05) * 224);
+          const g = Math.round(19 + Math.pow(t, 0.96) * 228);
+          const b = Math.round(26 + Math.pow(t, 0.85) * 229);
+          pal[idx * 3] = r;
+          pal[idx * 3 + 1] = g;
+          pal[idx * 3 + 2] = b;
+          idx++;
+        }
+
+        // 144..255: Balanced 4x7x4 RGB cube (112 colors) for smooth intermediates
+        for (let ri = 0; ri < 4; ri++) {
+          for (let gi = 0; gi < 7; gi++) {
+            for (let bi = 0; bi < 4; bi++) {
+              pal[idx * 3] = Math.round((ri / 3) * 255);
+              pal[idx * 3 + 1] = Math.round((gi / 6) * 255);
+              pal[idx * 3 + 2] = Math.round((bi / 3) * 255);
+              idx++;
+            }
+          }
+        }
+
+        // Precompute fast 5-bit RGB lookup table (32x32x32 = 32768 entries)
+        const lut = new Uint8Array(32768);
+        for (let r5 = 0; r5 < 32; r5++) {
+          const r = (r5 << 3) | (r5 >> 2);
+          for (let g5 = 0; g5 < 32; g5++) {
+            const g = (g5 << 3) | (g5 >> 2);
+            for (let b5 = 0; b5 < 32; b5++) {
+              const b = (b5 << 3) | (b5 >> 2);
+              let best = 0;
+              let bestDist = 1e9;
+              for (let p = 0; p < 256; p++) {
+                const dr = r - pal[p * 3];
+                const dg = g - pal[p * 3 + 1];
+                const db = b - pal[p * 3 + 2];
+                const d = dr * dr * 2 + dg * dg * 4 + db * db;
+                if (d < bestDist) {
+                  bestDist = d;
+                  best = p;
+                }
+              }
+              lut[(r5 << 10) | (g5 << 5) | b5] = best;
+            }
+          }
+        }
+
+        cachedPalette = pal;
+        cachedRgb555Lut = lut;
+        return { palette: pal, lut };
+      }
+
+      // Spec-compliant LZW encoder for 8-bit indexed GIF89a frames
+      function lzwEncodeFrame(indexedPixels, outBytes) {
+        const minCodeSize = 8;
+        const clearCode = 256;
+        const eoiCode = 257;
+        outBytes.push(minCodeSize);
+
+        let codeSize = 9;
+        let nextCode = 258;
+        let bitBuffer = 0;
+        let bitCount = 0;
+        const subBlock = [];
+
+        function flushSubBlock() {
+          if (subBlock.length > 0) {
+            outBytes.push(subBlock.length);
+            for (let i = 0; i < subBlock.length; i++) outBytes.push(subBlock[i]);
+            subBlock.length = 0;
+          }
+        }
+
+        function emitCode(code) {
+          bitBuffer |= code << bitCount;
+          bitCount += codeSize;
+          while (bitCount >= 8) {
+            subBlock.push(bitBuffer & 0xff);
+            bitBuffer >>= 8;
+            bitCount -= 8;
+            if (subBlock.length === 255) flushSubBlock();
+          }
+        }
+
+        // Fast integer hash map: key = (prefix << 8) | suffix
+        let dict = new Map();
+        emitCode(clearCode);
+
+        let prefix = indexedPixels[0];
+        for (let i = 1; i < indexedPixels.length; i++) {
+          const suffix = indexedPixels[i];
+          const key = (prefix << 8) | suffix;
+          const found = dict.get(key);
+          if (found !== undefined) {
+            prefix = found;
+          } else {
+            emitCode(prefix);
+            if (nextCode < 4096) {
+              dict.set(key, nextCode++);
+              if (nextCode > (1 << codeSize) && codeSize < 12) {
+                codeSize++;
+              }
+            } else {
+              emitCode(clearCode);
+              dict = new Map();
+              codeSize = 9;
+              nextCode = 258;
+            }
+            prefix = suffix;
+          }
+        }
+
+        emitCode(prefix);
+        emitCode(eoiCode);
+        if (bitCount > 0) {
+          subBlock.push(bitBuffer & 0xff);
+        }
+        flushSubBlock();
+        outBytes.push(0x00); // Block terminator
+      }
+
+      function encodeGif89a(width, height, framesIndexed, delayCs, palette) {
+        const out = [];
+        // Header: GIF89a
+        out.push(0x47, 0x49, 0x46, 0x38, 0x39, 0x61);
+        // Logical Screen Descriptor
+        out.push(width & 0xff, (width >> 8) & 0xff);
+        out.push(height & 0xff, (height >> 8) & 0xff);
+        out.push(0xf7, 0x00, 0x00); // GCT=1, 8-bit, 256 colors
+        // Global Color Table (768 bytes)
+        for (let i = 0; i < palette.length; i++) out.push(palette[i]);
+        // Netscape 2.0 Application Extension (infinite loop)
+        out.push(
+          0x21, 0xff, 0x0b,
+          0x4e, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2e, 0x30,
+          0x03, 0x01, 0x00, 0x00, 0x00
+        );
+
+        // Frames
+        for (let f = 0; f < framesIndexed.length; f++) {
+          // Graphic Control Extension
+          out.push(
+            0x21, 0xf9, 0x04,
+            0x04, // disposal: do not dispose
+            delayCs & 0xff, (delayCs >> 8) & 0xff,
+            0x00, 0x00
+          );
+          // Image Descriptor
+          out.push(
+            0x2c,
+            0x00, 0x00, 0x00, 0x00,
+            width & 0xff, (width >> 8) & 0xff,
+            height & 0xff, (height >> 8) & 0xff,
+            0x00
+          );
+          lzwEncodeFrame(framesIndexed[f], out);
+        }
+
+        // Trailer
+        out.push(0x3b);
+        return new Uint8Array(out);
+      }
+
+      // Draw text with exact CSS letter-spacing centered at (cx, cy)
+      function fillSpacedText(ctx, text, cx, cy, letterSpacingPx) {
+        if (!letterSpacingPx || Math.abs(letterSpacingPx) < 0.2) {
+          ctx.textAlign = 'center';
+          ctx.fillText(text, cx, cy);
+          return;
+        }
+        const chars = Array.from(text);
+        let totalW = 0;
+        const widths = chars.map((ch) => {
+          const w = ctx.measureText(ch).width;
+          totalW += w;
+          return w;
+        });
+        totalW += letterSpacingPx * Math.max(0, chars.length - 1);
+        let x = cx - totalW / 2;
+        ctx.textAlign = 'left';
+        for (let i = 0; i < chars.length; i++) {
+          ctx.fillText(chars[i], x, cy);
+          x += widths[i] + letterSpacingPx;
+        }
+      }
+
+      // Draw HTML greeting & decorative elements at EXACT DOM-measured positions & font sizes (1:1 with HTML window)
+      function drawGreetingOverlayToCanvas(ctx, cw, ch) {
+        const winW = Math.max(1, window.innerWidth);
+        const winH = Math.max(1, window.innerHeight);
+        const sx = cw / winW;
+        const sy = ch / winH;
+
+        ctx.save();
+        ctx.textBaseline = 'middle';
+
+        function drawDomTextEl(el, options) {
+          if (!el) return;
+          const rawText = el.textContent.trim();
+          if (!rawText) return;
+          const rect = el.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+
+          const cs = window.getComputedStyle(el);
+          const fontSize = parseFloat(cs.fontSize) * sy;
+          const fontWeight = cs.fontWeight || '400';
+          const fontFamily = cs.fontFamily || "Inter, sans-serif";
+          const lsVal = cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing) * sx;
+          const text = cs.textTransform === 'uppercase' ? rawText.toUpperCase() : rawText;
+
+          const cx = (rect.left + rect.width / 2) * sx;
+          const cy = (rect.top + rect.height / 2) * sy;
+
+          ctx.save();
+          ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+
+          if (options && options.goldGradient) {
+            const grad = ctx.createLinearGradient(0, rect.top * sy, 0, rect.bottom * sy);
+            grad.addColorStop(0, '#fff3d1');
+            grad.addColorStop(0.55, '#e8c074');
+            grad.addColorStop(1, '#c99442');
+            ctx.fillStyle = grad;
+            ctx.shadowColor = 'rgba(230, 190, 115, 0.28)';
+            ctx.shadowBlur = 10 * sy;
+          } else {
+            ctx.fillStyle = (options && options.color) || cs.color || '#f3f4f6';
+          }
+
+          if (options && options.multiline) {
+            const maxW = rect.width * sx * 1.03;
+            const lh = (cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.5 : parseFloat(cs.lineHeight)) * sy;
+            const words = text.split(/\s+/);
+            const lines = [];
+            let line = '';
+            for (let i = 0; i < words.length; i++) {
+              const test = line ? line + ' ' + words[i] : words[i];
+              if (ctx.measureText(test).width > maxW && line) {
+                lines.push(line);
+                line = words[i];
+              } else {
+                line = test;
+              }
+            }
+            if (line) lines.push(line);
+            const startY = cy - ((lines.length - 1) * lh) / 2;
+            ctx.textAlign = 'center';
+            for (let i = 0; i < lines.length; i++) {
+              ctx.fillText(lines[i], cx, startY + i * lh);
+            }
+          } else {
+            // Adjust slight padding-left used for optical centering of letter-spacing
+            const padLeft = parseFloat(cs.paddingLeft || '0') * sx;
+            fillSpacedText(ctx, text, cx + padLeft * 0.0, cy, lsVal);
+          }
+          ctx.restore();
+        }
+
+        // 1. 2027 canvas (giant 0 clock + golden glints + falling tiny confetti)
+        if (yearCanvas) {
+          const r = yearCanvas.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            ctx.drawImage(yearCanvas, r.left * sx, r.top * sy, r.width * sx, r.height * sy);
+          }
+        }
+
+        // 2. Radiant Star below 2027 flanked by tapered golden lines
+        const starLeft = document.getElementById('star-line-left');
+        const starRight = document.getElementById('star-line-right');
+        if (starLeft) {
+          const r = starLeft.getBoundingClientRect();
+          if (r.width > 0) {
+            const g = ctx.createLinearGradient(r.left * sx, 0, r.right * sx, 0);
+            g.addColorStop(0, 'rgba(232, 192, 116, 0)');
+            g.addColorStop(1, 'rgba(246, 224, 170, 0.92)');
+            ctx.fillStyle = g;
+            ctx.fillRect(r.left * sx, (r.top + r.height / 2) * sy - 0.8 * sy, r.width * sx, Math.max(1, 1.5 * sy));
+          }
+        }
+        if (starRight) {
+          const r = starRight.getBoundingClientRect();
+          if (r.width > 0) {
+            const g = ctx.createLinearGradient(r.left * sx, 0, r.right * sx, 0);
+            g.addColorStop(0, 'rgba(246, 224, 170, 0.92)');
+            g.addColorStop(1, 'rgba(232, 192, 116, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(r.left * sx, (r.top + r.height / 2) * sy - 0.8 * sy, r.width * sx, Math.max(1, 1.5 * sy));
+          }
+        }
+        const starEl = document.getElementById('ornament-star');
+        if (starEl) {
+          const starSvg = starEl.querySelector('svg') || starEl;
+          const r = starSvg.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            const cx = (r.left + r.width / 2) * sx;
+            const cy = (r.top + r.height / 2) * sy;
+            const rad = Math.min(r.width * sx, r.height * sy) * 0.45;
+            const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad * 1.15);
+            halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+            halo.addColorStop(0.35, 'rgba(255, 240, 198, 0.55)');
+            halo.addColorStop(1, 'rgba(232, 192, 116, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fff8e3';
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+              const a = (i * Math.PI) / 4 - Math.PI / 2;
+              const rr = i % 2 === 0 ? rad : rad * 0.16;
+              const px = cx + Math.cos(a) * rr;
+              const py = cy + Math.sin(a) * rr;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 3. Line 1, Line 2, and dedication ("Cu drag, familia ANDRONIC")
+        drawDomTextEl(document.getElementById('display-line1'), { color: '#f3f4f6' });
+        drawDomTextEl(document.getElementById('display-line2'), { goldGradient: true });
+        drawDomTextEl(document.getElementById('display-family'), { goldGradient: true });
+
+        // 4. Curved golden flourish + centered snowflake below Crăciun Fericit!
+        const divEl = document.getElementById('ornament-divider');
+        if (divEl) {
+          const svgEl = divEl.querySelector('svg') || divEl;
+          const r = svgEl.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            const x0 = r.left * sx;
+            const y0 = r.top * sy;
+            const w = r.width * sx;
+            const h = r.height * sy;
+            const cx = x0 + w * 0.5;
+            const cy = y0 + h * 0.5;
+
+            ctx.save();
+            // Left swoosh
+            const gL = ctx.createLinearGradient(x0, cy, cx - w * 0.06, cy);
+            gL.addColorStop(0, 'rgba(232, 192, 116, 0)');
+            gL.addColorStop(0.6, 'rgba(246, 220, 156, 0.85)');
+            gL.addColorStop(1, 'rgba(255, 246, 219, 0.95)');
+            ctx.strokeStyle = gL;
+            ctx.lineWidth = Math.max(1, 1.5 * sy);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x0 + w * 0.02, y0 + h * 0.62);
+            ctx.quadraticCurveTo(x0 + w * 0.23, y0 + h * 0.22, x0 + w * 0.435, y0 + h * 0.5);
+            ctx.stroke();
+
+            // Right swoosh
+            const gR = ctx.createLinearGradient(x0 + w, cy, cx + w * 0.06, cy);
+            gR.addColorStop(0, 'rgba(232, 192, 116, 0)');
+            gR.addColorStop(0.6, 'rgba(246, 220, 156, 0.85)');
+            gR.addColorStop(1, 'rgba(255, 246, 219, 0.95)');
+            ctx.strokeStyle = gR;
+            ctx.beginPath();
+            ctx.moveTo(x0 + w * 0.98, y0 + h * 0.62);
+            ctx.quadraticCurveTo(x0 + w * 0.77, y0 + h * 0.22, x0 + w * 0.565, y0 + h * 0.5);
+            ctx.stroke();
+
+            // Centered golden 8-arm snowflake
+            const fR = Math.min(w, h) * 0.36;
+            ctx.strokeStyle = '#f6dc9c';
+            ctx.lineWidth = Math.max(1, 1.35 * sy);
+            for (let a = 0; a < 4; a++) {
+              const ang = (a * Math.PI) / 4;
+              ctx.beginPath();
+              ctx.moveTo(cx - Math.cos(ang) * fR, cy - Math.sin(ang) * fR);
+              ctx.lineTo(cx + Math.cos(ang) * fR, cy + Math.sin(ang) * fR);
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#fff7df';
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(1.2, fR * 0.18), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // 5. Subtitle & optional signature
+        drawDomTextEl(document.getElementById('display-sub'), { color: 'rgba(215, 220, 230, 0.76)', multiline: true });
+        drawDomTextEl(document.getElementById('display-from'), { color: 'rgba(232, 192, 116, 0.82)' });
+
+        // 6. Full-screen unclipped midnight confetti overlay
+        if (confettiOverlayCanvas && confettiOverlayCanvas.width > 0 && confettiOverlayCanvas.height > 0) {
+          ctx.drawImage(confettiOverlayCanvas, 0, 0, cw, ch);
+        }
+
+        ctx.restore();
+      }
+
+      async function startGifExport() {
+        if (isExportingGif) return;
+        isExportingGif = true;
+        gifCancelRequested = false;
+
+        gifModal.classList.add('open');
+        gifProgressWrap.classList.remove('hidden');
+        gifPreviewWrap.classList.add('hidden');
+        gifProgressBar.style.width = '4%';
+        gifStatusText.textContent = 'Se pregătește paleta de culori...';
+
+        await new Promise((r) => setTimeout(r, 40));
+        const { palette, lut } = getGifPalette();
+
+        // Preserve EXACT HTML window aspect ratio & framing (1:1 proportional scale)
+        const winW = Math.max(1, window.innerWidth);
+        const winH = Math.max(1, window.innerHeight);
+        const exportScale = Math.min(1, 760 / Math.max(winW, winH));
+        const gifW = Math.max(240, Math.round(winW * exportScale));
+        const gifH = Math.max(200, Math.round(winH * exportScale));
+
+        const compCanvas = document.createElement('canvas');
+        compCanvas.width = gifW;
+        compCanvas.height = gifH;
+        const compCtx = compCanvas.getContext('2d', { willReadFrequently: true });
+
+        const TOTAL_FRAMES = 42;
+        const FRAME_INTERVAL_MS = 85; // ~12 fps, ~3.6s seamless animated clip
+        const DELAY_CS = 8; // 80ms per frame in GIF
+        const framesIndexed = [];
+
+        // Launch a festive firework right at the start of capture
+        resetYearSparkler();
+        spawnAmbientFirework();
+
+        for (let f = 0; f < TOTAL_FRAMES; f++) {
+          if (gifCancelRequested) {
+            isExportingGif = false;
+            return;
+          }
+
+          if (f === 18) spawnAmbientFirework();
+
+          // Render fresh WebGL frame & composite dark backdrop + 3D canvas + typography
+          renderer.render(scene, camera);
+
+          const bgGrad = compCtx.createRadialGradient(
+            gifW * 0.3, gifH * 0.5, 0,
+            gifW * 0.3, gifH * 0.5, gifW * 0.72
+          );
+          bgGrad.addColorStop(0, '#17191f');
+          bgGrad.addColorStop(0.62, '#0e0f12');
+          bgGrad.addColorStop(1, '#0a0b0d');
+          compCtx.fillStyle = bgGrad;
+          compCtx.fillRect(0, 0, gifW, gifH);
+
+          compCtx.drawImage(renderer.domElement, 0, 0, gifW, gifH);
+          drawGreetingOverlayToCanvas(compCtx, gifW, gifH);
+
+          // Quantize RGBA to 8-bit indexed pixels via fast RGB555 LUT + subtle Bayer dither
+          const imgData = compCtx.getImageData(0, 0, gifW, gifH).data;
+          const indexed = new Uint8Array(gifW * gifH);
+          for (let y = 0; y < gifH; y++) {
+            const rowOff = y * gifW;
+            const yMod = (y & 1) << 1;
+            for (let x = 0; x < gifW; x++) {
+              const p = (rowOff + x) * 4;
+              const dither = (((yMod | (x & 1)) * 2) - 3);
+              const r = Math.max(0, Math.min(255, imgData[p] + dither));
+              const g = Math.max(0, Math.min(255, imgData[p + 1] + dither));
+              const b = Math.max(0, Math.min(255, imgData[p + 2] + dither));
+              indexed[rowOff + x] = lut[((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)];
+            }
+          }
+          framesIndexed.push(indexed);
+
+          const pct = Math.round(((f + 1) / TOTAL_FRAMES) * 76);
+          gifProgressBar.style.width = pct + '%';
+          gifStatusText.textContent = `Se înregistrează cadrele animate (${f + 1}/${TOTAL_FRAMES})...`;
+
+          await new Promise((r) => setTimeout(r, FRAME_INTERVAL_MS));
+        }
+
+        if (gifCancelRequested) {
+          isExportingGif = false;
+          return;
+        }
+
+        gifProgressBar.style.width = '88%';
+        gifStatusText.textContent = 'Se comprimă fișierul GIF animat...';
+        await new Promise((r) => setTimeout(r, 30));
+
+        const gifBytes = encodeGif89a(gifW, gifH, framesIndexed, DELAY_CS, palette);
+        const blob = new Blob([gifBytes], { type: 'image/gif' });
+        if (currentGifUrl) URL.revokeObjectURL(currentGifUrl);
+        currentGifUrl = URL.createObjectURL(blob);
+
+        gifProgressBar.style.width = '100%';
+        gifPreviewImg.src = currentGifUrl;
+        gifDownloadLink.href = currentGifUrl;
+        const sizeKb = Math.round(blob.size / 1024);
+        gifMetaInfo.textContent = `${gifW}×${gifH}px · ${TOTAL_FRAMES} cadre · ${sizeKb} KB · buclă continuă`;
+
+        gifProgressWrap.classList.add('hidden');
+        gifPreviewWrap.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+
+        // Trigger automatic download
+        try {
+          gifDownloadLink.click();
+        } catch (err) {
+          // Preview download button remains available
+        }
+
+        isExportingGif = false;
+      }
+
+      function closeGifModal() {
+        gifCancelRequested = true;
+        gifModal.classList.remove('open');
+      }
+
+      document.getElementById('btn-export-gif').addEventListener('click', startGifExport);
+      document.getElementById('btn-top-export-gif').addEventListener('click', () => {
+        closeTopExportMenu();
+        startGifExport();
+      });
+      document.getElementById('btn-regenerate-gif').addEventListener('click', startGifExport);
+      document.getElementById('btn-close-gif-modal').addEventListener('click', closeGifModal);
+      gifModal.addEventListener('click', (e) => {
+        if (e.target === gifModal) closeGifModal();
+      });
+
+      // ==========================================
+      // 11C. HD VIDEO EXPORTER (MediaRecorder + 1:1 Composite Canvas)
+      // ==========================================
+      const videoModal = document.getElementById('video-modal');
+      const videoProgressWrap = document.getElementById('video-progress-wrap');
+      const videoErrorWrap = document.getElementById('video-error-wrap');
+      const videoErrorText = document.getElementById('video-error-text');
+      const videoPreviewWrap = document.getElementById('video-preview-wrap');
+      const videoProgressBar = document.getElementById('video-progress-bar');
+      const videoStatusText = document.getElementById('video-status-text');
+      const videoPreviewPlayer = document.getElementById('video-preview-player');
+      const videoDownloadLink = document.getElementById('btn-download-video');
+      const videoMetaInfo = document.getElementById('video-meta-info');
+
+      let currentVideoUrl = null;
+      let isExportingVideo = false;
+      let videoCancelRequested = false;
+      let activeMediaRecorder = null;
+
+      function pickSupportedVideoMime() {
+        if (typeof MediaRecorder === 'undefined') return null;
+        const candidates = [
+          { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4', label: 'MP4' },
+          { mime: 'video/mp4', ext: 'mp4', label: 'MP4' },
+          { mime: 'video/webm;codecs=vp9', ext: 'webm', label: 'WebM (VP9)' },
+          { mime: 'video/webm;codecs=vp8', ext: 'webm', label: 'WebM (VP8)' },
+          { mime: 'video/webm', ext: 'webm', label: 'WebM' }
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+          if (MediaRecorder.isTypeSupported(candidates[i].mime)) {
+            return candidates[i];
+          }
+        }
+        return { mime: '', ext: 'webm', label: 'WebM' };
+      }
+
+      async function startVideoExport() {
+        if (isExportingVideo) return;
+        isExportingVideo = true;
+        videoCancelRequested = false;
+
+        videoModal.classList.add('open');
+        videoProgressWrap.classList.remove('hidden');
+        videoErrorWrap.classList.add('hidden');
+        videoPreviewWrap.classList.add('hidden');
+        videoProgressBar.style.width = '2%';
+        videoStatusText.textContent = 'Se inițializează înregistrarea video HD...';
+
+        const format = pickSupportedVideoMime();
+        if (!format) {
+          videoProgressWrap.classList.add('hidden');
+          videoErrorWrap.classList.remove('hidden');
+          videoErrorText.textContent = 'Browserul curent nu suportă înregistrarea video directă (MediaRecorder). Poți folosi exportul în GIF animat.';
+          isExportingVideo = false;
+          return;
+        }
+
+        // Wait for Cinzel font if still loading
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (e) {}
+        }
+
+        // Preserve EXACT HTML window aspect ratio at crisp HD resolution (even dimensions for video codecs)
+        const winW = Math.max(1, window.innerWidth);
+        const winH = Math.max(1, window.innerHeight);
+        const exportScale = Math.min(1, 1280 / Math.max(winW, winH));
+        const vidW = Math.max(320, Math.round((winW * exportScale) / 2) * 2);
+        const vidH = Math.max(240, Math.round((winH * exportScale) / 2) * 2);
+
+        const compCanvas = document.createElement('canvas');
+        compCanvas.width = vidW;
+        compCanvas.height = vidH;
+        const compCtx = compCanvas.getContext('2d');
+
+        if (!compCanvas.captureStream) {
+          videoProgressWrap.classList.add('hidden');
+          videoErrorWrap.classList.remove('hidden');
+          videoErrorText.textContent = 'Browserul nu suportă captureStream pentru export video. Folosește butonul GIF.';
+          isExportingVideo = false;
+          return;
+        }
+
+        const stream = compCanvas.captureStream(30);
+        const chunks = [];
+        let recorder;
+        try {
+          const opts = format.mime
+            ? { mimeType: format.mime, videoBitsPerSecond: 4500000 }
+            : { videoBitsPerSecond: 4500000 };
+          recorder = new MediaRecorder(stream, opts);
+        } catch (err) {
+          recorder = new MediaRecorder(stream);
+        }
+        activeMediaRecorder = recorder;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        const DURATION_MS = 21000;
+        const startTime = performance.now();
+        let bellDone = false;
+        let giftDone = false;
+        let flakeDone = false;
+        let globeDone = false;
+        let globeShakeDone = false;
+        let treeReturnDone = false;
+        let fw1Done = false;
+        let fw2Done = false;
+        let fw3Done = false;
+        let fw4Done = false;
+        let fw5Done = false;
+
+        // Choreographed 21s sequence showcasing all 5 luminous 3D shapes + midnight finale:
+        // 0.0s..1.5s: Brad | 1.5s..4.3s: Clopoțel | 4.3s..7.1s: Cadou | 7.1s..9.9s: Fulg | 9.9s..13.0s: Jucărie (cu ninsoare)
+        // 13.0s: revine la Brad (ceasul e la 11:59:57 -> exact 3 secunde până la 12:00:00)
+        // 16.0s..21.0s: 12:00:00 -> suportul de glob urcă lin spre dreapta-sus, apoi spre stânga-sus cu confeti auriu
+        snapToShape('tree');
+        setClockForVideoSequence();
+        spawnAmbientFirework();
+
+        const stopPromise = new Promise((resolve) => {
+          recorder.onstop = resolve;
+        });
+
+        recorder.start(200);
+
+        function captureVideoFrame() {
+          if (videoCancelRequested) {
+            if (recorder.state !== 'inactive') recorder.stop();
+            return;
+          }
+          const elapsedMs = performance.now() - startTime;
+
+          // Keep clock tightly synced with video timeline (284.0s = 11:59:44 -> 300.0s = 12:00:00 at t=16.0s)
+          const targetClock = 284.0 + elapsedMs / 1000;
+          if (Math.abs(yearAnimTime - targetClock) > 0.12) {
+            yearAnimTime = targetClock;
+          }
+
+          if (!bellDone && elapsedMs >= 1500) { bellDone = true; morphToShape('bell'); }
+          if (!giftDone && elapsedMs >= 4300) { giftDone = true; morphToShape('gift'); }
+          if (!flakeDone && elapsedMs >= 7100) { flakeDone = true; morphToShape('flake'); }
+          if (!globeDone && elapsedMs >= 9900) { globeDone = true; morphToShape('globe'); }
+          if (!globeShakeDone && elapsedMs >= 11200) { globeShakeDone = true; triggerGlobeShake(1.1); }
+          if (!treeReturnDone && elapsedMs >= 13000) { treeReturnDone = true; morphToShape('tree'); }
+
+          if (!fw1Done && elapsedMs > 2500) { fw1Done = true; spawnAmbientFirework(); }
+          if (!fw2Done && elapsedMs > 5500) { fw2Done = true; spawnAmbientFirework(); }
+          if (!fw3Done && elapsedMs > 8400) { fw3Done = true; spawnAmbientFirework(); }
+          if (!fw4Done && elapsedMs > 11600) { fw4Done = true; spawnAmbientFirework(); }
+          if (!fw5Done && elapsedMs > 14400) { fw5Done = true; spawnAmbientFirework(); }
+
+          renderer.render(scene, camera);
+
+          const bgGrad = compCtx.createRadialGradient(
+            vidW * 0.3, vidH * 0.5, 0,
+            vidW * 0.3, vidH * 0.5, vidW * 0.72
+          );
+          bgGrad.addColorStop(0, '#17191f');
+          bgGrad.addColorStop(0.62, '#0e0f12');
+          bgGrad.addColorStop(1, '#0a0b0d');
+          compCtx.fillStyle = bgGrad;
+          compCtx.fillRect(0, 0, vidW, vidH);
+
+          compCtx.drawImage(renderer.domElement, 0, 0, vidW, vidH);
+          drawGreetingOverlayToCanvas(compCtx, vidW, vidH);
+
+          const pct = Math.min(100, Math.round((elapsedMs / DURATION_MS) * 100));
+          videoProgressBar.style.width = pct + '%';
+          videoStatusText.textContent = `Se înregistrează videoclipul HD (${(Math.min(elapsedMs, DURATION_MS) / 1000).toFixed(1)}s / 21.0s)...`;
+
+          if (elapsedMs < DURATION_MS) {
+            requestAnimationFrame(captureVideoFrame);
+          } else {
+            if (recorder.state !== 'inactive') recorder.stop();
+          }
+        }
+
+        requestAnimationFrame(captureVideoFrame);
+        await stopPromise;
+
+        stream.getTracks().forEach((t) => t.stop());
+        activeMediaRecorder = null;
+
+        if (videoCancelRequested) {
+          isExportingVideo = false;
+          return;
+        }
+
+        const blobType = format.mime || (chunks[0] && chunks[0].type) || 'video/webm';
+        const blob = new Blob(chunks, { type: blobType });
+        if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+        currentVideoUrl = URL.createObjectURL(blob);
+
+        videoPreviewPlayer.src = currentVideoUrl;
+        videoDownloadLink.href = currentVideoUrl;
+        videoDownloadLink.download = `felicitare_craciun_2027.${format.ext}`;
+        const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
+        videoMetaInfo.textContent = `${vidW}×${vidH}px · ${format.label} · 21s · ${sizeMb} MB`;
+
+        videoProgressWrap.classList.add('hidden');
+        videoPreviewWrap.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+
+        try {
+          videoDownloadLink.click();
+        } catch (e) {}
+
+        isExportingVideo = false;
+      }
+
+      function closeVideoModal() {
+        videoCancelRequested = true;
+        if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') {
+          try { activeMediaRecorder.stop(); } catch (e) {}
+        }
+        videoModal.classList.remove('open');
+      }
+
+      document.getElementById('btn-export-video').addEventListener('click', startVideoExport);
+      document.getElementById('btn-top-export-video').addEventListener('click', () => {
+        closeTopExportMenu();
+        startVideoExport();
+      });
+      document.getElementById('btn-regenerate-video').addEventListener('click', startVideoExport);
+      document.getElementById('btn-close-video-modal').addEventListener('click', closeVideoModal);
+      videoModal.addEventListener('click', (e) => {
+        if (e.target === videoModal) closeVideoModal();
+      });
+
+      // ==========================================
+      // 11D. ARCHITECTURAL GOLD 2027 (GIANT RING 0) + GOLD GLINTS + FALLING TINY CONFETTI
+      // ==========================================
+      const yearCanvas = document.getElementById('year-sparkler-canvas');
+      const yearCtx = yearCanvas.getContext('2d');
+      const confettiOverlayCanvas = document.getElementById('confetti-overlay-canvas');
+      const confettiOverlayCtx = confettiOverlayCanvas.getContext('2d');
+
+      function resizeConfettiOverlay() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        confettiOverlayCanvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        confettiOverlayCanvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        confettiOverlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeConfettiOverlay();
+      window.addEventListener('resize', resizeConfettiOverlay);
+
+      let currentYearLabel = '2027';
+      let yearAnimTime = 0;
+      let midnightBurstActive = false;
+      let midnightWave1Done = false;
+      let midnightWave2Done = false;
+      let midnightWave3Done = false;
+      let midnightBurstTimer = 0;
+      const midnightConfetti = [];
+
+      function getOrnamentCapAngle(animTime) {
+        const ANGLE_10 = -Math.PI * 0.5 - Math.PI / 3;       // 10 o'clock (-150 deg)
+        const ANGLE_12 = -Math.PI * 0.5;                     // 12 o'clock (-90 deg)
+        const ANGLE_RIGHT_UP = -Math.PI * 0.5 + Math.PI * 0.28; // upper-right (~1:40)
+        const ANGLE_LEFT_UP  = -Math.PI * 0.5 - Math.PI * 0.28; // upper-left (~10:20)
+        const ease = (u) => {
+          const c = Math.max(0, Math.min(1, u));
+          return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+        };
+
+        if (animTime < 290.0) {
+          // Rests at 10 o'clock on the outer rim until the last-minute second hand reaches it at 11:59:50
+          return ANGLE_10;
+        }
+        if (animTime < 300.0) {
+          // Moves in exact lockstep with the second hand from 11:59:50 (10 o'clock) to 12:00:00 (12 o'clock)
+          const frac = (animTime - 290.0) / 10.0;
+          return ANGLE_10 + (ANGLE_12 - ANGLE_10) * frac;
+        }
+
+        const after = animTime - 300.0;
+        if (after < 9.5) {
+          // Glides very slowly (9.5s for half-arc) from 12:00 to upper-right (dreapta-sus)
+          return ANGLE_12 + (ANGLE_RIGHT_UP - ANGLE_12) * ease(after / 9.5);
+        }
+        if (after < 28.5) {
+          // Same very slow angular speed (19.0s full arc) from upper-right (dreapta-sus) to upper-left (stânga-sus)
+          return ANGLE_RIGHT_UP + (ANGLE_LEFT_UP - ANGLE_RIGHT_UP) * ease((after - 9.5) / 19.0);
+        }
+        // Live continuation: continues gliding very slowly between stânga-sus and dreapta-sus
+        return ANGLE_12 - Math.cos((after - 28.5) * 0.095) * (Math.PI * 0.28);
+      }
+
+      function drawBaubleCapOnZero(ctx, ringCx, ringCy, ringR, ringW, capAngle, sheenShift, isFiring, tSec) {
+        ctx.save();
+        ctx.translate(ringCx, ringCy);
+        ctx.rotate(capAngle + Math.PI * 0.5);
+
+        const yBase = -(ringR + ringW * 0.44);
+
+        // Soft drop shadow anchoring the cap onto the outer rim of '0'
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+
+        // 1. Scalloped base collar gripping the outer edge of '0'
+        const collarGrad = ctx.createLinearGradient(-19, yBase, 19, yBase);
+        collarGrad.addColorStop(0.0, '#7d5214');
+        collarGrad.addColorStop(0.26, '#f6dd9c');
+        collarGrad.addColorStop(0.52, '#b98330');
+        collarGrad.addColorStop(0.78, '#fff0c4');
+        collarGrad.addColorStop(1.0, '#6e4710');
+
+        ctx.fillStyle = collarGrad;
+        ctx.beginPath();
+        ctx.moveTo(-19, yBase + 3);
+        ctx.quadraticCurveTo(-13, yBase - 3, -7, yBase + 2);
+        ctx.quadraticCurveTo(0, yBase - 4, 7, yBase + 2);
+        ctx.quadraticCurveTo(13, yBase - 3, 19, yBase + 3);
+        ctx.lineTo(17, yBase - 5);
+        ctx.lineTo(-17, yBase - 5);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. Ribbed cylindrical/tapered brushed-gold ornament crown cap
+        const capGrad = ctx.createLinearGradient(-15, yBase - 14, 15, yBase - 14);
+        const s = (Math.sin(sheenShift) * 0.5 + 0.5) * 0.08;
+        capGrad.addColorStop(0.0, '#7a5014');
+        capGrad.addColorStop(0.24 + s, '#fae4a6');
+        capGrad.addColorStop(0.50, '#b57f2d');
+        capGrad.addColorStop(0.76 + s, '#fff3cc');
+        capGrad.addColorStop(1.0, '#6b440f');
+
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.moveTo(-16, yBase - 4);
+        ctx.lineTo(-13, yBase - 22);
+        ctx.quadraticCurveTo(0, yBase - 25, 13, yBase - 22);
+        ctx.lineTo(16, yBase - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp vertical flutes/ribs on the crown cap (authentic Christmas bauble cap detail)
+        ctx.save();
+        for (let r = -2; r <= 2; r++) {
+          const rxBottom = r * 5.4;
+          const rxTop = r * 4.4;
+          ctx.strokeStyle = 'rgba(72, 42, 6, 0.42)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(rxBottom, yBase - 5);
+          ctx.lineTo(rxTop, yBase - 21);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 246, 214, 0.42)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(rxBottom + 1.2, yBase - 5);
+          ctx.lineTo(rxTop + 1.1, yBase - 21);
+          ctx.stroke();
+        }
+
+        // Top metallic lip rim
+        ctx.strokeStyle = '#fff1c2';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-13, yBase - 22);
+        ctx.quadraticCurveTo(0, yBase - 25, 13, yBase - 22);
+        ctx.stroke();
+
+        // 3. Golden suspension eyelet ring at the top of the cap
+        ctx.strokeStyle = '#f8df9b';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, yBase - 30, 6.8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(120, 76, 16, 0.55)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.arc(0, yBase - 30, 5.2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 4. Warm golden muzzle sparkle when firing confetti at/after 12:00
+        if (isFiring) {
+          const pulse = 0.78 + 0.22 * Math.sin(tSec * 22);
+          const g = ctx.createRadialGradient(0, yBase - 26, 0, 0, yBase - 26, 24 * pulse);
+          g.addColorStop(0.0, 'rgba(255, 255, 240, 0.95)');
+          g.addColorStop(0.35, 'rgba(255, 224, 128, 0.65)');
+          g.addColorStop(1.0, 'rgba(245, 193, 71, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, yBase - 26, 24 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function spawnMidnightConfettiPlume(originX, originY, count, baseAngle, intensityFactor = 1.0) {
+        const boldColors = [
+          '#ffde7a', // pure gift-bow gold (1.0, 0.87, 0.48)
+          '#ffd970', // pure ribbon gold (1.0, 0.85, 0.44)
+          '#ffd66b', // radiant warm gold (1.0, 0.84, 0.42)
+          '#ffe99e', // gleaming bright gold
+          '#fff4cc'  // high-gloss gold glint
+        ];
+        const aimAngle = (typeof baseAngle === 'number') ? baseAngle : -Math.PI * 0.5;
+        const speedMult = 0.34 + 0.66 * Math.max(0, Math.min(1, intensityFactor));
+        const peakAlpha = 0.42 + 0.54 * Math.max(0, Math.min(1, intensityFactor));
+        const aimingRight = Math.cos(aimAngle) > 0.18;
+        for (let i = 0; i < count; i++) {
+          const ang = aimAngle + (Math.random() - 0.5) * 0.50;
+          const roll = Math.random();
+          let reachBoost = 1.0;
+          if (aimingRight && roll < 0.38) {
+            reachBoost = 1.32; // long reach toward right hanging bauble
+          } else if (roll > 0.56) {
+            reachBoost = 0.52 + Math.random() * 0.30; // softer arc that rains gracefully back onto the curved rim of '0'
+          }
+          const speed = (155 + Math.pow(Math.random(), 0.72) * 290) * speedMult * reachBoost;
+          const isRibbon = Math.random() < 0.38;
+          midnightConfetti.push({
+            x: originX + (Math.random() - 0.5) * 10,
+            y: originY + (Math.random() - 0.5) * 10,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed - 14 * speedMult,
+            r: isRibbon ? (0.65 + Math.pow(Math.random(), 1.35) * 2.35) : (0.45 + Math.pow(Math.random(), 1.45) * 2.15),
+            isRibbon,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 7.5 * speedMult,
+            col: boldColors[Math.floor(Math.random() * boldColors.length)],
+            peakAlpha,
+            state: 'flying',
+            host: null,
+            surfAngle: 0,
+            surfRad: 0,
+            holdTime: 0,
+            holdLimit: 0,
+            slideVel: 0,
+            life: 0,
+            maxLife: 3.1 + Math.random() * 1.9
+          });
+        }
+      }
+
+      // Flowing tiny golden confetti particles cascading downward from the 2027 text
+      const fallingConfetti = [];
+      const CONFETTI_COUNT = 135;
+      const CONFETTI_COLORS = [
+        '255, 222, 122', // pure gift-bow gold
+        '255, 217, 112', // pure ribbon gold
+        '255, 214, 107', // radiant warm gold
+        '255, 234, 162', // gleaming bright gold
+        '255, 244, 204'  // high-gloss gold glint
+      ];
+
+      function initFallingConfetti(preSpread) {
+        fallingConfetti.length = 0;
+        const W = yearCanvas.width;
+        const H = yearCanvas.height;
+        for (let i = 0; i < CONFETTI_COUNT; i++) {
+          const spawnX = W * (0.14 + Math.random() * 0.72);
+          const spawnY = H * (0.28 + Math.random() * 0.34);
+          const progress = preSpread ? Math.random() : 0;
+          fallingConfetti.push({
+            x: spawnX,
+            y: spawnY + progress * (H * 0.42),
+            baseX: spawnX,
+            r: 1.15 + Math.pow(Math.random(), 1.8) * 3.3, // varied tiny sizes
+            vy: 24 + Math.random() * 44,
+            swayAmp: 4 + Math.random() * 12,
+            swayFreq: 1.1 + Math.random() * 1.8,
+            phase: Math.random() * Math.PI * 2,
+            col: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+            alpha: 0.48 + Math.random() * 0.48,
+            maxY: H * (0.86 + Math.random() * 0.13)
+          });
+        }
+      }
+
+      function rebuildYearPaths(textStr) {
+        currentYearLabel = (textStr || '2027').trim() || '2027';
+        initFallingConfetti(true);
+      }
+
+      function resetMidnightWaves() {
+        midnightBurstActive = false;
+        midnightWave1Done = false;
+        midnightWave2Done = false;
+        midnightWave3Done = false;
+        midnightBurstTimer = 0;
+        midnightConfetti.length = 0;
+      }
+
+      function resetYearSparkler() {
+        yearAnimTime = 0;
+        resetMidnightWaves();
+        initFallingConfetti(true);
+      }
+
+      function jumpNearMidnight() {
+        // Jump to 11:59:57 (3 seconds before 12:00:00) so the user watches the clock strike 12:00 and erupt!
+        yearAnimTime = 297.0;
+        resetMidnightWaves();
+      }
+
+      function setClockForVideoSequence() {
+        // Start 21s video at 11:59:44 -> returns to Brad at 13.0s (11:59:57) -> strikes 12:00:00 at 16.0s!
+        yearAnimTime = 284.0;
+        resetMidnightWaves();
+        initFallingConfetti(true);
+      }
+
+      // Create rich brushed metallic gold gradient with subtle live sheen shift
+      function makeBrushedGoldGradient(ctx, x0, y0, x1, y1, sheenShift) {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        const s = (Math.sin(sheenShift) * 0.5 + 0.5) * 0.12;
+        g.addColorStop(0.0, '#a67428');
+        g.addColorStop(Math.min(0.95, 0.22 + s), '#f6dd9c');
+        g.addColorStop(Math.min(0.97, 0.46 + s), '#b88330');
+        g.addColorStop(Math.min(0.99, 0.72 + s), '#fff0c4');
+        g.addColorStop(1.0, '#96661f');
+        return g;
+      }
+
+      // Draw crisp geometric sans-serif beveled gold digit path (flat-cut architectural style matching image_7c88f2)
+      function drawGeometricGoldDigit(ctx, ch, ox, oy, w, h, strokeW, sheenShift) {
+        ctx.save();
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'miter';
+        ctx.miterLimit = 4;
+
+        ctx.beginPath();
+        if (ch === '2') {
+          ctx.moveTo(ox + w * 0.08, oy + h * 0.32);
+          ctx.bezierCurveTo(
+            ox + w * 0.08, oy + h * 0.04,
+            ox + w * 0.90, oy + h * 0.02,
+            ox + w * 0.90, oy + h * 0.30
+          );
+          ctx.bezierCurveTo(
+            ox + w * 0.90, oy + h * 0.52,
+            ox + w * 0.52, oy + h * 0.68,
+            ox + w * 0.12, oy + h * 0.94
+          );
+          ctx.lineTo(ox + w * 0.96, oy + h * 0.94);
+        } else if (ch === '7') {
+          ctx.moveTo(ox + w * 0.04, oy + h * 0.08);
+          ctx.lineTo(ox + w * 0.92, oy + h * 0.08);
+          ctx.bezierCurveTo(
+            ox + w * 0.68, oy + h * 0.36,
+            ox + w * 0.44, oy + h * 0.64,
+            ox + w * 0.34, oy + h * 0.96
+          );
+        } else {
+          // Clean fallback for any custom edited year digits
+          ctx.font = `600 ${Math.round(h * 1.06)}px 'Inter', 'Helvetica Neue', Arial, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          ctx.shadowBlur = 16;
+          ctx.shadowOffsetY = 7;
+          ctx.fillStyle = makeBrushedGoldGradient(ctx, ox, oy, ox + w, oy + h, sheenShift);
+          ctx.fillText(ch, ox + w * 0.5, oy + h * 0.54);
+          ctx.restore();
+          return;
+        }
+
+        // 1. Deep cast shadow for sharp 3D separation where digits overlap the giant 0
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.86)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 8;
+        ctx.strokeStyle = '#6c4714';
+        ctx.lineWidth = strokeW + 3;
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Dark gold bevel outer edge
+        ctx.strokeStyle = '#7c5318';
+        ctx.lineWidth = strokeW + 2;
+        ctx.stroke();
+
+        // 3. Main brushed metallic gold face
+        ctx.strokeStyle = makeBrushedGoldGradient(ctx, ox, oy, ox + w, oy + h, sheenShift);
+        ctx.lineWidth = strokeW - 1.5;
+        ctx.stroke();
+
+        // 4. Crisp top-inner specular metallic bevel highlight
+        ctx.strokeStyle = 'rgba(255, 248, 224, 0.62)';
+        ctx.lineWidth = Math.max(2.2, strokeW * 0.16);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Draw the giant architectural thin-rimmed circular 0 (signature centerpiece of image_7c88f2)
+      function drawGiantGoldRingZero(ctx, cx, cy, radius, strokeW, sheenShift) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+
+        // 1. Deep shadow
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.88)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 9;
+        ctx.strokeStyle = '#634112';
+        ctx.lineWidth = strokeW + 3;
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Outer chamfered rim
+        ctx.strokeStyle = '#855a1c';
+        ctx.lineWidth = strokeW + 2;
+        ctx.stroke();
+
+        // 3. Brushed gold face
+        ctx.strokeStyle = makeBrushedGoldGradient(ctx, cx - radius, cy - radius, cx + radius, cy + radius, sheenShift);
+        ctx.lineWidth = strokeW - 1.5;
+        ctx.stroke();
+
+        // 4. Crisp inner specular ring highlight
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius - strokeW * 0.14, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 249, 228, 0.58)';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Draw minimalist brushed-gold clock hands (hour, minute, second) starting at 11:55:00 with zero dial tick marks
+      function drawClockHandsInsideZero(ctx, cx, cy, ringR, elapsedSec, sheenShift) {
+        // 11:55:00 = 11*3600 + 55*60 = 42900 seconds
+        const totalSec = 42900 + elapsedSec;
+        const sec = totalSec % 60;
+        const min = (totalSec / 60) % 60;
+        const hr = (totalSec / 3600) % 12;
+
+        const hrAngle = (hr / 12) * Math.PI * 2 - Math.PI / 2;
+        const minAngle = (min / 60) * Math.PI * 2 - Math.PI / 2;
+        const secAngle = (sec / 60) * Math.PI * 2 - Math.PI / 2;
+
+        function drawTaperedGoldHand(angle, length, tailLen, baseW, tipW) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(angle);
+
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 3;
+
+          const grad = ctx.createLinearGradient(-tailLen, -baseW, length, baseW);
+          grad.addColorStop(0.0, '#b5802d');
+          grad.addColorStop(0.35, '#f7df9f');
+          grad.addColorStop(0.68, '#d49d42');
+          grad.addColorStop(1.0, '#fff4d4');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-tailLen, -baseW * 0.45);
+          ctx.lineTo(length, -tipW * 0.5);
+          ctx.lineTo(length + tipW * 1.4, 0);
+          ctx.lineTo(length, tipW * 0.5);
+          ctx.lineTo(-tailLen, baseW * 0.45);
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle bright ridge line along center of hand
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255, 250, 232, 0.55)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(length * 0.92, 0);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // 1. Hour hand (pointing just shy of 12 at 11:55:00)
+        drawTaperedGoldHand(hrAngle, ringR * 0.48, ringR * 0.12, 7.5, 2.2);
+
+        // 2. Minute hand (pointing to 11 / 55 min at 11:55:00)
+        drawTaperedGoldHand(minAngle, ringR * 0.72, ringR * 0.15, 5.4, 1.5);
+
+        // 3. Slender luminous second hand (starting at 12 / 00 sec and gliding live)
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(secAngle);
+        ctx.shadowColor = 'rgba(255, 232, 165, 0.65)';
+        ctx.shadowBlur = 7;
+        ctx.strokeStyle = '#fff3cf';
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-ringR * 0.18, 0);
+        ctx.lineTo(ringR * 0.78, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Center brushed-gold pivot cap
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+        ctx.shadowBlur = 6;
+        const capGrad = ctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, 8);
+        capGrad.addColorStop(0, '#fff7df');
+        capGrad.addColorStop(0.55, '#e2b258');
+        capGrad.addColorStop(1, '#8c5d19');
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fffdf4';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw a shimmering golden light glint ("iepuraș de strălucire a aurului") matching the exact starburst flares in image_7c88f2
+      function drawGoldGlint(ctx, x, y, baseRadius, timeSec, phaseOffset) {
+        // Gentle breathing shimmer + occasional brighter flash like light catching polished gold
+        const wave = Math.sin(timeSec * 2.1 + phaseOffset);
+        const flash = Math.pow(Math.max(0, Math.sin(timeSec * 1.15 + phaseOffset * 1.7)), 6);
+        const scale = 0.72 + 0.28 * (wave * 0.5 + 0.5) + flash * 0.36;
+        const r = baseRadius * scale;
+        const alpha = Math.min(1, 0.72 + 0.22 * (wave * 0.5 + 0.5) + flash * 0.25);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(x, y);
+
+        // Soft warm golden radial halo
+        const halo = ctx.createRadialGradient(0, 0, 0.5, 0, 0, r * 0.95);
+        halo.addColorStop(0.0, `rgba(255, 255, 248, ${alpha})`);
+        halo.addColorStop(0.18, `rgba(255, 240, 192, ${alpha * 0.85})`);
+        halo.addColorStop(0.52, `rgba(236, 186, 82, ${alpha * 0.32})`);
+        halo.addColorStop(1.0, 'rgba(220, 160, 50, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle slow rotation of the flare rays
+        ctx.rotate(Math.sin(timeSec * 0.65 + phaseOffset) * 0.14);
+
+        // 4 primary long crisp diamond rays (horizontal + vertical)
+        ctx.fillStyle = `rgba(255, 252, 236, ${alpha * 0.95})`;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4;
+          const len = i % 2 === 0 ? r : r * 0.085;
+          const px = Math.cos(ang) * len;
+          const py = Math.sin(ang) * len;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // 4 secondary diagonal rays
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = `rgba(255, 232, 164, ${alpha * 0.78})`;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4;
+          const len = i % 2 === 0 ? r * 0.66 : r * 0.065;
+          const px = Math.cos(ang) * len;
+          const py = Math.sin(ang) * len;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function updateAndRenderYearSparkler(dt) {
+        const W = yearCanvas.width;
+        const H = yearCanvas.height;
+        yearCtx.clearRect(0, 0, W, H);
+
+        yearAnimTime += dt;
+        const tSec = (performance.now() * 0.001);
+        const sheenShift = tSec * 0.9;
+
+        // 1. Update & draw tiny golden confetti flowing continuously downward from the 2027 text
+        yearCtx.save();
+        for (let i = 0; i < fallingConfetti.length; i++) {
+          const p = fallingConfetti[i];
+          p.y += p.vy * dt;
+          p.x = p.baseX + Math.sin(tSec * p.swayFreq + p.phase) * p.swayAmp;
+
+          // Respawn cleanly along the 2027 text body once it drifts to the bottom
+          if (p.y > p.maxY) {
+            p.baseX = W * (0.14 + Math.random() * 0.72);
+            p.x = p.baseX;
+            p.y = H * (0.26 + Math.random() * 0.28);
+            p.r = 1.15 + Math.pow(Math.random(), 1.8) * 3.3;
+          }
+
+          // Smooth fade-in near spawn & gentle fade-out near bottom
+          const fallNorm = Math.max(0, Math.min(1, (p.y - H * 0.26) / (p.maxY - H * 0.26)));
+          const fadeIn = Math.min(1, fallNorm * 4.5);
+          const fadeOut = Math.max(0, 1 - Math.pow(fallNorm, 2.4));
+          const twinkle = 0.65 + 0.35 * Math.sin(tSec * 2.8 + p.phase);
+          const a = p.alpha * fadeIn * fadeOut * twinkle;
+
+          if (a > 0.02) {
+            yearCtx.fillStyle = `rgba(${p.col}, ${a})`;
+            yearCtx.beginPath();
+            yearCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            yearCtx.fill();
+          }
+        }
+        yearCtx.restore();
+
+        // 2. Draw the architectural 2027 with giant central ring 0 (exact layout of image_7c88f2)
+        const cy = H * 0.48;
+        const digitH = H * 0.42;
+        const digitW = digitH * 0.66;
+        const strokeW = 20;
+
+        if (currentYearLabel === '2027') {
+          const ringR = digitH * 0.71;
+          const ringCx = W * 0.43;
+          const ringCy = cy;
+          const capAngle = getOrnamentCapAngle(yearAnimTime);
+          const isFiringCap = yearAnimTime >= 300.0;
+
+          // Left '2' tucked onto the left rim of the giant '0'
+          const x2Left = ringCx - ringR - digitW * 0.74;
+          const yDigits = cy - digitH * 0.50;
+          drawGeometricGoldDigit(yearCtx, '2', x2Left, yDigits, digitW, digitH, strokeW, sheenShift);
+
+          // Giant central circular '0' overlapping the right edge of the left '2'
+          drawGiantGoldRingZero(yearCtx, ringCx, ringCy, ringR, 18, sheenShift + 0.6);
+
+          // Ornament crown cap mounted crisply on the outer rim of '0' (starts at 10 o'clock, carried by second hand in final minute)
+          drawBaubleCapOnZero(yearCtx, ringCx, ringCy, ringR, 18, capAngle, sheenShift + 0.4, isFiringCap, tSec);
+
+          // Minimalist luxury gold clock hands inside '0' (starts at 11:55:00 and ticks live, no dial divisions)
+          drawClockHandsInsideZero(yearCtx, ringCx, ringCy, ringR, yearAnimTime, sheenShift);
+
+          // Right '2' overlapping the right rim of the giant '0'
+          const x2Right = ringCx + ringR - digitW * 0.14;
+          drawGeometricGoldDigit(yearCtx, '2', x2Right, yDigits, digitW, digitH, strokeW, sheenShift + 1.1);
+
+          // Right '7' positioned cleanly beside the second '2'
+          const x7 = x2Right + digitW * 1.02;
+          drawGeometricGoldDigit(yearCtx, '7', x7, yDigits, digitW, digitH, strokeW, sheenShift + 1.6);
+
+          // 3. Exact 3 golden light glints ("iepurași de strălucire") in the 3 exact spots from image_7c88f2!
+          // Spot 1: Upper-left curve/tip of first '2'
+          drawGoldGlint(yearCtx, x2Left + digitW * 0.11, yDigits + digitH * 0.27, 46, tSec, 0.0);
+          // Spot 2: Lower-right intersection where giant '0' meets bottom-left of second '2'
+          drawGoldGlint(yearCtx, ringCx + ringR * 0.80, ringCy + ringR * 0.56, 48, tSec, 2.1);
+          // Spot 3: Sharp top-right corner of '7'
+          drawGoldGlint(yearCtx, x7 + digitW * 0.90, yDigits + digitH * 0.09, 50, tSec, 4.2);
+
+          // 4. At 12:00:00 (300s after 11:55:00), erupt dense, bold golden confetti directly from the moving bauble cap
+          // mapped onto the FULL-SCREEN unclipped overlay canvas!
+          if (isFiringCap) {
+            const afterMidnight = yearAnimTime - 300.0;
+            const nozzleDist = ringR + 30;
+            const nozzleLocalX = ringCx + Math.cos(capAngle) * nozzleDist;
+            const nozzleLocalY = ringCy + Math.sin(capAngle) * nozzleDist;
+            const yRect = yearCanvas.getBoundingClientRect();
+            const screenNozzleX = yRect.left + (nozzleLocalX / W) * yRect.width;
+            const screenNozzleY = yRect.top + (nozzleLocalY / H) * yRect.height;
+
+            // Smoothly decay confetti intensity, density, and launch speed over time after 12:00:00
+            const decay = Math.max(0.26, Math.exp(-afterMidnight * 0.075));
+
+            if (!midnightWave1Done) {
+              midnightWave1Done = true;
+              midnightBurstActive = true;
+              midnightBurstTimer = 0;
+              spawnMidnightConfettiPlume(screenNozzleX, screenNozzleY, 85, capAngle, 1.0);
+              spawnAmbientFirework();
+              if (soundEnabled) playChimeNote(1046.5, 0.08);
+            }
+            if (!midnightWave2Done && afterMidnight >= 2.1) {
+              midnightWave2Done = true;
+              spawnMidnightConfettiPlume(screenNozzleX, screenNozzleY, Math.round(58 * decay), capAngle, decay);
+              spawnAmbientFirework();
+            }
+            if (!midnightWave3Done && afterMidnight >= 5.0) {
+              midnightWave3Done = true;
+              spawnMidnightConfettiPlume(screenNozzleX, screenNozzleY, Math.round(45 * decay), capAngle, decay);
+              spawnAmbientFirework();
+            }
+
+            midnightBurstTimer += dt;
+            const streamInterval = 0.055 + (1.0 - decay) * 0.135;
+            const streamCount = Math.max(4, Math.round(22 * decay));
+            if (midnightBurstTimer >= streamInterval) {
+              midnightBurstTimer = 0;
+              spawnMidnightConfettiPlume(screenNozzleX, screenNozzleY, streamCount, capAngle, decay);
+            }
+          }
+        } else {
+          // Graceful support if user edits the year text to something else (e.g., 2028)
+          const chars = Array.from(currentYearLabel);
+          const stepX = digitW * 1.08;
+          const startX = (W - (chars.length * stepX - digitW * 0.08)) * 0.5;
+          const yDigits = cy - digitH * 0.5;
+          for (let i = 0; i < chars.length; i++) {
+            const cx = startX + i * stepX;
+            if (chars[i] === '0') {
+              drawGiantGoldRingZero(yearCtx, cx + digitW * 0.5, cy, digitH * 0.58, 17, sheenShift + i * 0.5);
+            } else {
+              drawGeometricGoldDigit(yearCtx, chars[i], cx, yDigits, digitW, digitH, strokeW, sheenShift + i * 0.5);
+            }
+          }
+          drawGoldGlint(yearCtx, startX + digitW * 0.15, yDigits + digitH * 0.25, 44, tSec, 0.0);
+          drawGoldGlint(yearCtx, startX + (chars.length - 1) * stepX + digitW * 0.85, yDigits + digitH * 0.12, 46, tSec, 2.8);
+        }
+
+        // Project live 3D right hanging bauble onto 2D viewport so confetti can settle, pile up, and gently slide off it!
+        const rbCenter = new THREE.Vector3();
+        const rbEdge = new THREE.Vector3();
+        rightBauble.sphere.getWorldPosition(rbCenter);
+        rbEdge.copy(rbCenter);
+        rbEdge.x += 0.55;
+        rbCenter.project(camera);
+        rbEdge.project(camera);
+        const rbX = (rbCenter.x * 0.5 + 0.5) * window.innerWidth;
+        const rbY = (-rbCenter.y * 0.5 + 0.5) * window.innerHeight;
+        const rbR = Math.max(22, Math.abs(((rbEdge.x * 0.5 + 0.5) * window.innerWidth) - rbX));
+
+        // Also map the giant '0' ring outer rim into viewport coordinates so falling confetti settles & slides on '0' too!
+        const zRect = yearCanvas.getBoundingClientRect();
+        const zRingR = (H * 0.42) * 0.71 + 9;
+        const zX = zRect.left + (0.43) * zRect.width;
+        const zY = zRect.top + (0.48) * zRect.height;
+        const zR = (zRingR / H) * zRect.height;
+
+        let settledBaubleCount = 0;
+        let settledZeroCount = 0;
+        for (let i = 0; i < midnightConfetti.length; i++) {
+          if (midnightConfetti[i].state === 'settled') {
+            if (midnightConfetti[i].host === 'zero') settledZeroCount++;
+            else settledBaubleCount++;
+          }
+        }
+
+        // Render glossy pure-gold 2D midnight confetti on the FULL-SCREEN overlay canvas (zero bounding-box clipping!)
+        confettiOverlayCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        if (midnightConfetti.length > 0) {
+          confettiOverlayCtx.save();
+          confettiOverlayCtx.globalCompositeOperation = 'lighter';
+          confettiOverlayCtx.shadowColor = 'rgba(255, 222, 122, 0.88)';
+          confettiOverlayCtx.shadowBlur = 6;
+          for (let i = midnightConfetti.length - 1; i >= 0; i--) {
+            const m = midnightConfetti[i];
+            m.life += dt;
+            if (m.life >= m.maxLife) {
+              midnightConfetti.splice(i, 1);
+              continue;
+            }
+
+            if (m.state === 'flying') {
+              // Progressive air drag & gentle gravity so speed & intensity naturally fall off with time
+              m.vx *= Math.pow(0.46, dt);
+              m.vy = m.vy * Math.pow(0.60, dt) + 110 * dt;
+              m.x += m.vx * dt;
+              m.y += m.vy * dt;
+              m.rot += m.vRot * dt;
+
+              // 1) Check landing on the upper/left curved surface of the right hanging bauble
+              const dxB = m.x - rbX;
+              const dyB = m.y - rbY;
+              const distB = Math.hypot(dxB, dyB);
+              if (distB <= rbR * 1.05 && dyB < rbR * 0.22 && (m.vy > -18 || dxB > -rbR * 0.92)) {
+                m.state = 'settled';
+                m.host = 'bauble';
+                m.surfAngle = Math.atan2(dyB, dxB);
+                m.surfRad = rbR * (0.95 + Math.random() * 0.06);
+                m.holdTime = 0;
+                m.holdLimit = 1.5 + Math.random() * 2.0;
+                m.slideVel = 0.05 + Math.random() * 0.07;
+                m.maxLife = Math.max(m.maxLife, m.life + 5.6 + Math.random() * 2.6);
+                m.x = rbX + Math.cos(m.surfAngle) * m.surfRad;
+                m.y = rbY + Math.sin(m.surfAngle) * m.surfRad;
+                settledBaubleCount++;
+              } else if (m.life > 0.22 && m.vy > 2 && currentYearLabel === '2027') {
+                // 2) Check landing on the upper curved rim of the giant '0' (works across dreapta-sus -> stânga-sus!)
+                const dxZ = m.x - zX;
+                const dyZ = m.y - zY;
+                const distZ = Math.hypot(dxZ, dyZ);
+                if (distZ >= zR * 0.78 && distZ <= zR * 1.12 && dyZ < zR * 0.24) {
+                  m.state = 'settled';
+                  m.host = 'zero';
+                  m.surfAngle = Math.atan2(dyZ, dxZ);
+                  m.surfRad = zR * (0.92 + Math.random() * 0.08);
+                  m.holdTime = 0;
+                  m.holdLimit = 1.4 + Math.random() * 2.0;
+                  m.slideVel = 0.05 + Math.random() * 0.07;
+                  m.maxLife = Math.max(m.maxLife, m.life + 6.2 + Math.random() * 2.6);
+                  m.x = zX + Math.cos(m.surfAngle) * m.surfRad;
+                  m.y = zY + Math.sin(m.surfAngle) * m.surfRad;
+                  settledZeroCount++;
+                }
+              }
+            } else if (m.state === 'settled') {
+              // Clings to its host (right bauble or giant '0' rim) until more confetti piles up
+              const hx = m.host === 'zero' ? zX : rbX;
+              const hy = m.host === 'zero' ? zY : rbY;
+              const hCount = m.host === 'zero' ? settledZeroCount : settledBaubleCount;
+              m.x = hx + Math.cos(m.surfAngle) * m.surfRad;
+              m.y = hy + Math.sin(m.surfAngle) * m.surfRad;
+              const crowdPush = Math.max(0, (hCount - 8) * 0.16);
+              const slopeFactor = 0.55 + Math.abs(Math.cos(m.surfAngle)) * 0.85;
+              m.holdTime += dt * (1.0 + crowdPush * slopeFactor);
+              if (m.holdTime >= m.holdLimit) {
+                m.state = 'sliding';
+              }
+            } else if (m.state === 'sliding') {
+              // Slowly glides down the curved surface of its host before gently detaching
+              const hx = m.host === 'zero' ? zX : rbX;
+              const hy = m.host === 'zero' ? zY : rbY;
+              const slideDir = Math.cos(m.surfAngle) >= 0 ? 1 : -1;
+              m.slideVel = Math.min(0.55, m.slideVel + (0.12 + Math.abs(Math.cos(m.surfAngle)) * 0.18) * dt);
+              m.surfAngle += slideDir * m.slideVel * dt;
+              m.x = hx + Math.cos(m.surfAngle) * m.surfRad;
+              m.y = hy + Math.sin(m.surfAngle) * m.surfRad;
+              m.rot += slideDir * 1.2 * dt;
+              if (Math.sin(m.surfAngle) > 0.24) {
+                m.state = 'detached';
+                m.vx = slideDir * (8 + Math.random() * 14);
+                m.vy = 22 + Math.random() * 18;
+              }
+            } else {
+              // Gently drifts downward after sliding off the bauble
+              m.vx *= Math.pow(0.72, dt);
+              m.vy = Math.min(82, m.vy + 42 * dt);
+              m.x += m.vx * dt;
+              m.y += m.vy * dt;
+              m.rot += m.vRot * 0.35 * dt;
+            }
+
+            const t = m.life / m.maxLife;
+            // Extra dazzling brilliant flash at launch (t < 0.25), then smoothly softens as it slows down
+            const startBoost = t < 0.26 ? (1.0 + (1.0 - t / 0.26) * 0.45) : 1.0;
+            const shimmer = 0.72 + 0.28 * Math.abs(Math.sin(m.life * 16 + m.rot * 2));
+            const alpha = Math.min(1, (m.peakAlpha || 0.98) * Math.pow(Math.max(0, 1 - t), 1.32) * shimmer * startBoost);
+
+            confettiOverlayCtx.save();
+            confettiOverlayCtx.globalAlpha = alpha;
+            confettiOverlayCtx.translate(m.x, m.y);
+            confettiOverlayCtx.rotate(m.rot);
+            if (t < 0.20) {
+              confettiOverlayCtx.shadowBlur = 10;
+              confettiOverlayCtx.fillStyle = '#fff6d1';
+            } else {
+              confettiOverlayCtx.shadowBlur = 5;
+              confettiOverlayCtx.fillStyle = m.col;
+            }
+            if (m.isRibbon) {
+              // Flat 2D wafer-thin glossy pure-gold foil slip
+              confettiOverlayCtx.fillRect(-m.r * 1.25, -0.55, m.r * 2.5, 1.1);
+            } else {
+              // Flat 2D glossy pure-gold speck
+              confettiOverlayCtx.beginPath();
+              confettiOverlayCtx.arc(0, 0, m.r, 0, Math.PI * 2);
+              confettiOverlayCtx.fill();
+            }
+            confettiOverlayCtx.restore();
+          }
+          confettiOverlayCtx.restore();
+        }
+      }
+
+      // Initialize year & falling golden confetti
+      rebuildYearPaths('2027');
+      updateAndRenderYearSparkler(0.016);
+
+      // ==========================================
+      // 12. MAIN ANIMATION LOOP
+      // ==========================================
+      const clock = new THREE.Clock();
+      let fireworkTimer = 0;
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = (performance.now() * 0.001);
+
+        particleMat.uniforms.uTime.value = elapsed;
+        leftBauble.particleMat.uniforms.uTime.value = elapsed;
+        rightBauble.particleMat.uniforms.uTime.value = elapsed;
+
+        // 1. Update particle morphing with subtle vortex swirl (like 0:56 in video)
+        if (morphProgress < 1.0) {
+          morphProgress = Math.min(1.0, morphProgress + dt / MORPH_DURATION);
+          const ease = easeInOutCubic(morphProgress);
+          const swirl = Math.sin(morphProgress * Math.PI) * 1.15;
+          const targetPos = targets[activeShape].pos;
+          const targetCol = targets[activeShape].col;
+
+          for (let i = 0; i < PARTICLE_COUNT; i++) {
+            const idx = i * 3;
+            const bx = fromPos[idx] + (targetPos[idx] - fromPos[idx]) * ease;
+            const by = fromPos[idx + 1] + (targetPos[idx + 1] - fromPos[idx + 1]) * ease;
+            const bz = fromPos[idx + 2] + (targetPos[idx + 2] - fromPos[idx + 2]) * ease;
+
+            // Gentle swirling arc mid-transition
+            const angleOffset = swirl * (0.45 + (i % 13) * 0.04);
+            const cosA = Math.cos(angleOffset);
+            const sinA = Math.sin(angleOffset);
+
+            currentPos[idx] = bx * cosA - bz * sinA;
+            currentPos[idx + 1] = by + swirl * 0.14 * Math.sin(phases[i]);
+            currentPos[idx + 2] = bx * sinA + bz * cosA;
+
+            currentCol[idx] = fromCol[idx] + (targetCol[idx] - fromCol[idx]) * ease;
+            currentCol[idx + 1] = fromCol[idx + 1] + (targetCol[idx + 1] - fromCol[idx + 1]) * ease;
+            currentCol[idx + 2] = fromCol[idx + 2] + (targetCol[idx + 2] - fromCol[idx + 2]) * ease;
+          }
+          particleGeom.attributes.position.needsUpdate = true;
+          particleGeom.attributes.color.needsUpdate = true;
+        }
+
+        // 1B. Live Snow Globe ("Jucărie") interior snowfall & shake-to-snow physics
+        if (activeShape === 'globe') {
+          globeShakeEnergy = Math.max(0, globeShakeEnergy - dt * 0.28);
+          globeShakeOsc += dt * 26;
+
+          const swirlForce = globeShakeEnergy * 2.2;
+          const gTargetPos = targets.globe.pos;
+          const blendLive = morphProgress >= 1.0 ? 1.0 : Math.max(0, (morphProgress - 0.65) / 0.35);
+
+          for (let k = 0; k < GLOBE_SNOW_COUNT; k++) {
+            const k3 = k * 3;
+            let x = globeSnowPos[k3];
+            let y = globeSnowPos[k3 + 1];
+            let z = globeSnowPos[k3 + 2];
+            let vx = globeSnowVel[k3];
+            let vy = globeSnowVel[k3 + 1];
+            let vz = globeSnowVel[k3 + 2];
+            const ph = globeSnowPhase[k];
+
+            // Gentle continuous turbulence + strong swirling updraft when shaken
+            const rHoriz = Math.hypot(x, z) + 0.001;
+            const tangX = -z / rHoriz;
+            const tangZ = x / rHoriz;
+            vx += (tangX * swirlForce * 0.75 + Math.sin(elapsed * 1.6 + ph) * (0.14 + swirlForce * 0.35)) * dt;
+            vz += (tangZ * swirlForce * 0.75 + Math.cos(elapsed * 1.4 + ph * 1.3) * (0.14 + swirlForce * 0.35)) * dt;
+            // Gravity pulls snowflakes gently downward; shake adds buoyant lift
+            vy += (-0.42 + swirlForce * 0.38 * Math.sin(elapsed * 2.8 + ph)) * dt;
+
+            // Fluid drag inside the glass liquid globe
+            const drag = Math.exp(-dt * (1.85 - Math.min(0.65, globeShakeEnergy * 0.45)));
+            vx *= drag;
+            vy *= drag;
+            vz *= drag;
+
+            // Clamp terminal fall velocity so snow floats dreamily
+            if (vy < -0.42) vy = -0.42;
+
+            x += vx * dt;
+            y += vy * dt;
+            z += vz * dt;
+
+            // Floor contact: rest lightly or gently recycle to top so it keeps softly snowing
+            const floorHere = GLOBE_FLOOR_Y + 0.05;
+            if (y < floorHere) {
+              if (globeShakeEnergy > 0.12 || (k % 3 === 0 && Math.random() < dt * 0.85)) {
+                // Recycle from upper dome so there is always a living snowfall
+                const ang = Math.random() * Math.PI * 2;
+                const rr = Math.sqrt(Math.random()) * 0.92;
+                x = Math.cos(ang) * rr;
+                z = Math.sin(ang) * rr;
+                y = GLOBE_CENTER_Y + Math.sqrt(Math.max(0.05, GLOBE_INNER_R * GLOBE_INNER_R - rr * rr)) - 0.12;
+                vx = (Math.random() - 0.5) * 0.18;
+                vy = -(0.12 + Math.random() * 0.16);
+                vz = (Math.random() - 0.5) * 0.18;
+              } else {
+                y = floorHere;
+                vx *= 0.6;
+                vy = 0;
+                vz *= 0.6;
+              }
+            }
+
+            // Strictly contain inside the glass sphere (R = GLOBE_INNER_R)
+            const dy = y - GLOBE_CENTER_Y;
+            const distFromCenter = Math.hypot(x, dy, z);
+            if (distFromCenter > GLOBE_INNER_R) {
+              const scale = GLOBE_INNER_R / distFromCenter;
+              x *= scale;
+              y = GLOBE_CENTER_Y + dy * scale;
+              z *= scale;
+              // Softly reflect velocity inward
+              const nx = x / GLOBE_INNER_R;
+              const ny = (y - GLOBE_CENTER_Y) / GLOBE_INNER_R;
+              const nz = z / GLOBE_INNER_R;
+              const dot = vx * nx + vy * ny + vz * nz;
+              if (dot > 0) {
+                vx -= 1.3 * dot * nx;
+                vy -= 1.3 * dot * ny;
+                vz -= 1.3 * dot * nz;
+              }
+            }
+
+            globeSnowPos[k3] = x;
+            globeSnowPos[k3 + 1] = y;
+            globeSnowPos[k3 + 2] = z;
+            globeSnowVel[k3] = vx;
+            globeSnowVel[k3 + 1] = vy;
+            globeSnowVel[k3 + 2] = vz;
+
+            const pIdx = (GLOBE_SNOW_START + k) * 3;
+            gTargetPos[pIdx] = x;
+            gTargetPos[pIdx + 1] = y;
+            gTargetPos[pIdx + 2] = z;
+
+            if (blendLive > 0) {
+              if (blendLive >= 1.0) {
+                currentPos[pIdx] = x;
+                currentPos[pIdx + 1] = y;
+                currentPos[pIdx + 2] = z;
+              } else {
+                currentPos[pIdx] += (x - currentPos[pIdx]) * blendLive;
+                currentPos[pIdx + 1] += (y - currentPos[pIdx + 1]) * blendLive;
+                currentPos[pIdx + 2] += (z - currentPos[pIdx + 2]) * blendLive;
+              }
+            }
+          }
+          if (blendLive > 0) {
+            particleGeom.attributes.position.needsUpdate = true;
+          }
+        } else if (globeShakeEnergy > 0) {
+          globeShakeEnergy = Math.max(0, globeShakeEnergy - dt * 1.5);
+        }
+
+        // 2. Star topper visibility & breathing radiating light auras (visible only on tree)
+        const targetStarOpacity = activeShape === 'tree' ? 1.0 : 0.0;
+        starMat.opacity += (targetStarOpacity - starMat.opacity) * Math.min(1, dt * 4.5);
+        const breatheOuter = 0.5 + 0.5 * Math.sin(elapsed * 2.3);
+        const breatheInner = 0.5 + 0.5 * Math.sin(elapsed * 2.3 - 0.85);
+        const twinkle = 0.76 + 0.24 * (0.5 + 0.5 * Math.sin(elapsed * 7.2 + Math.sin(elapsed * 3.1) * 1.8));
+        const starPulse = 0.78 + breatheInner * 0.12 + (twinkle - 0.76) * 0.24;
+        starSprite.scale.set(starPulse, starPulse, 1);
+
+        const outerScale = 0.84 + breatheOuter * 0.58;
+        starAuraOuter.scale.set(outerScale, outerScale, 1);
+        starAuraOuterMat.opacity = starMat.opacity * (0.18 + breatheOuter * 0.34) * twinkle;
+
+        const innerScale = 0.54 + breatheInner * 0.36;
+        starAuraInner.scale.set(innerScale, innerScale, 1);
+        starAuraInnerMat.opacity = starMat.opacity * (0.24 + breatheInner * 0.34) * (0.82 + 0.18 * twinkle);
+
+        // 3. Smooth hero rotation + mouse parallax
+        currentParallaxX += (targetParallaxX - currentParallaxX) * 0.05;
+        currentParallaxY += (targetParallaxY - currentParallaxY) * 0.05;
+
+        const autoSpinSpeed = activeShape === 'tree' ? 0.22 : (activeShape === 'bell' ? 0.20 : (activeShape === 'gift' ? 0.22 : (activeShape === 'globe' ? 0.16 : 0.14)));
+        heroGroup.rotation.y = elapsed * autoSpinSpeed + manualRotY;
+        heroGroup.rotation.x = currentParallaxY * 0.25;
+        heroGroup.rotation.z = 0;
+        heroGroup.position.x = heroBaseX;
+
+        camera.position.x += (currentParallaxX * 0.55 - camera.position.x) * 0.04;
+        camera.position.y += (0.1 + currentParallaxY * 0.35 - camera.position.y) * 0.04;
+        camera.lookAt(0, 0, 0);
+
+        // 4. Gentle pendulum sway & specular glint pulse on hanging dot-matrix baubles
+        leftBauble.pivot.rotation.z = Math.sin(elapsed * 0.95) * 0.048;
+        leftBauble.sphere.rotation.y = elapsed * 0.22;
+        rightBauble.pivot.rotation.z = Math.sin(elapsed * 0.8 + 1.4) * 0.042;
+        rightBauble.sphere.rotation.y = -elapsed * 0.18;
+
+        const gPulseL = 0.24 + Math.sin(elapsed * 2.4) * 0.03;
+        const gPulseR = 0.32 + Math.sin(elapsed * 2.1 + 1.2) * 0.04;
+        leftBauble.glintSprite.scale.set(gPulseL, gPulseL, 1);
+        rightBauble.glintSprite.scale.set(gPulseR, gPulseR, 1);
+
+        // 5. Falling snow drift
+        const sArr = snowGeom.attributes.position.array;
+        for (let i = 0; i < SNOW_COUNT; i++) {
+          sArr[i * 3 + 1] -= snowVel[i * 2] * dt;
+          sArr[i * 3] += Math.sin(elapsed * 0.5 + snowVel[i * 2 + 1]) * 0.08 * dt;
+          if (sArr[i * 3 + 1] < -5.5) {
+            sArr[i * 3 + 1] = 5.5;
+            sArr[i * 3] = (Math.random() - 0.5) * 18;
+          }
+        }
+        snowGeom.attributes.position.needsUpdate = true;
+
+        // 6. Ambient & interactive firework bursts
+        fireworkTimer += dt;
+        if (fireworkTimer > 3.1) {
+          fireworkTimer = 0;
+          spawnAmbientFirework();
+        }
+
+        for (let f = fireworks.length - 1; f >= 0; f--) {
+          const fw = fireworks[f];
+          fw.age += dt;
+          const progress = fw.age / fw.maxAge;
+          if (progress >= 1.0) {
+            scene.remove(fw.points);
+            fw.geom.dispose();
+            fw.mat.dispose();
+            fireworks.splice(f, 1);
+            continue;
+          }
+          const arr = fw.geom.attributes.position.array;
+          const spread = 1.0 - Math.pow(1.0 - progress, 2.6);
+          const sc = fw.spreadScale || 1.45;
+          for (let j = 0; j < fw.dirs.length; j++) {
+            const d = fw.dirs[j];
+            arr[j * 3] = fw.origin.x + d.x * spread * sc;
+            arr[j * 3 + 1] = fw.origin.y + d.y * spread * sc - progress * progress * 0.18;
+            arr[j * 3 + 2] = fw.origin.z + d.z * spread * sc;
+          }
+          fw.geom.attributes.position.needsUpdate = true;
+          fw.mat.opacity = Math.max(0, Math.pow(1.0 - progress, 1.15) * (fw.peakOpacity || 0.92));
+        }
+
+        updateAndRenderYearSparkler(dt);
+        renderer.render(scene, camera);
+      }
+
+      // Kick off intro sequence & render loop on load
+      window.addEventListener('load', () => {
+        runIntroSequence();
+        animate();
+      });
+    })();
+  </script>
+</body>
+</html>
