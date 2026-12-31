@@ -634,9 +634,9 @@
         <i data-lucide="film" class="w-4 h-4"></i>
         <span>GIF animat</span>
       </button>
-      <button id="btn-top-export-video" class="top-export-item" type="button" role="menuitem" title="Salvează felicitarea ca fișier Video HD (21s)">
+      <button id="btn-top-export-video" class="top-export-item" type="button" role="menuitem" title="Salvează felicitarea ca fișier Video HD (25.5s)">
         <i data-lucide="video" class="w-4 h-4"></i>
-        <span>Video HD (21s)</span>
+        <span>Video HD (25.5s)</span>
       </button>
     </div>
   </div>
@@ -2698,115 +2698,44 @@
       }, 6500);
 
       // ==========================================
-      // 10. ELECTRONIC SYNTHESIZER — "JINGLE BELLS" (AMERICAN CAROL, WEB AUDIO API)
+      // 10. "CAROL OF THE BELLS" (SHCHEDRYK — ORIGINAL PUBLIC DOMAIN ARRANGEMENT, WEB AUDIO API)
       // ==========================================
       let audioCtx = null;
       let musicBus = null;
       let delayNode = null;
-      let noiseBuffer = null;
       let soundEnabled = false;
       let melodyTimer = null;
-      let songStep = 0;
+      let barIndex = 0;
 
-      // Exact note frequencies (Hz) for C Major electronic arrangement of Jingle Bells
+      // Exact note frequencies (Hz) in G minor (iconic original key of Carol of the Bells / Shchedryk)
       const N = {
-        C2: 65.41, D2: 73.42, F2: 87.31, G2: 98.00,
-        C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
-        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88,
-        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+        D2: 73.42, Eb2: 77.78, F2: 87.31, G2: 98.00,
+        C3: 130.81, D3: 146.83, Eb3: 155.56, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+        C4: 261.63, D4: 293.66, E4: 329.63, Eb4: 311.13, F4: 349.23, Fs4: 369.99, G4: 392.00, A4: 440.00, Bb4: 466.16,
+        C5: 523.25, D5: 587.33, Eb5: 622.25, F5: 698.46, G5: 783.99, A5: 880.00, Bb5: 932.33
       };
 
-      const BEAT_SEC = 0.455; // ~132 BPM upbeat festive synth tempo
-
-      // Full 16-bar Jingle Bells melody: [freq, beats, barStartChord?, bassFreq?]
-      const jingleBellsScore = [
-        // Bar 1: Jingle bells,
-        { f: N.E5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.E5, b: 1, bell: false },
-        { f: N.E5, b: 2, bass: N.G2, bell: true },
-        // Bar 2: jingle bells,
-        { f: N.E5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.E5, b: 1, bell: false },
-        { f: N.E5, b: 2, bass: N.G2, bell: true },
-        // Bar 3: jingle all the
-        { f: N.E5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.G5, b: 1, bell: false },
-        { f: N.C5, b: 1.5, bass: N.G2, bell: true },
-        { f: N.D5, b: 0.5, bell: false },
-        // Bar 4: way!
-        { f: N.E5, b: 4, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        // Bar 5: Oh, what fun it
-        { f: N.F5, b: 1, chord: [N.F3, N.C4, N.A4], bass: N.F2, bell: true },
-        { f: N.F5, b: 1, bell: false },
-        { f: N.F5, b: 1.5, bass: N.C3, bell: true },
-        { f: N.F5, b: 0.5, bell: false },
-        // Bar 6: is to ride in a
-        { f: N.F5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.E5, b: 1, bell: false },
-        { f: N.E5, b: 1, bass: N.G2, bell: true },
-        { f: N.E5, b: 0.5, bell: false },
-        { f: N.E5, b: 0.5, bell: false },
-        // Bar 7: one-horse open
-        { f: N.E5, b: 1, chord: [N.D3, N.A3, N.Fs4], bass: N.D2, bell: true },
-        { f: N.D5, b: 1, bell: false },
-        { f: N.D5, b: 1, bass: N.A3 * 0.5, bell: true },
-        { f: N.E5, b: 1, bell: false },
-        // Bar 8: sleigh! Hey!
-        { f: N.D5, b: 2, chord: [N.G2, N.D3, N.B3, N.F4], bass: N.G2, bell: true },
-        { f: N.G5, b: 2, bass: N.D2, bell: true },
-        // Bar 9: Jingle bells,
-        { f: N.E5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.E5, b: 1, bell: false },
-        { f: N.E5, b: 2, bass: N.G2, bell: true },
-        // Bar 10: jingle bells,
-        { f: N.E5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.E5, b: 1, bell: false },
-        { f: N.E5, b: 2, bass: N.G2, bell: true },
-        // Bar 11: jingle all the
-        { f: N.E5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.G5, b: 1, bell: false },
-        { f: N.C5, b: 1.5, bass: N.G2, bell: true },
-        { f: N.D5, b: 0.5, bell: false },
-        // Bar 12: way!
-        { f: N.E5, b: 4, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        // Bar 13: Oh, what fun it
-        { f: N.F5, b: 1, chord: [N.F3, N.C4, N.A4], bass: N.F2, bell: true },
-        { f: N.F5, b: 1, bell: false },
-        { f: N.F5, b: 1.5, bass: N.C3, bell: true },
-        { f: N.F5, b: 0.5, bell: false },
-        // Bar 14: is to ride in a
-        { f: N.F5, b: 1, chord: [N.C3, N.G3, N.E4], bass: N.C2, bell: true },
-        { f: N.E5, b: 1, bell: false },
-        { f: N.E5, b: 1, bass: N.G2, bell: true },
-        { f: N.E5, b: 0.5, bell: false },
-        { f: N.E5, b: 0.5, bell: false },
-        // Bar 15: one-horse open
-        { f: N.G5, b: 1, chord: [N.G2, N.D3, N.B3, N.F4], bass: N.G2, bell: true },
-        { f: N.G5, b: 1, bell: false },
-        { f: N.F5, b: 1, bass: N.D2, bell: true },
-        { f: N.D5, b: 1, bell: false },
-        // Bar 16: sleigh!
-        { f: N.C5, b: 4, chord: [N.C3, N.G3, N.E4, N.C5], bass: N.C2, bell: true }
-      ];
+      const BEAT = 0.34; // Brisk 3/4 waltz pulse (~176 BPM, 1 bar = 1.02s)
+      const BAR_SEC = BEAT * 3;
 
       function initAudioEngine() {
         if (!audioCtx) {
           const Ctx = window.AudioContext || window.webkitAudioContext;
           audioCtx = new Ctx();
 
-          // Master bus + glossy electronic stereo-echo delay
+          // Master bus + cathedral stereo-echo delay for lush bell resonance
           musicBus = audioCtx.createGain();
-          musicBus.gain.setValueAtTime(0.85, audioCtx.currentTime);
+          musicBus.gain.setValueAtTime(0.88, audioCtx.currentTime);
 
           delayNode = audioCtx.createDelay(0.6);
-          delayNode.delayTime.setValueAtTime(BEAT_SEC * 0.5, audioCtx.currentTime);
+          delayNode.delayTime.setValueAtTime(BEAT * 0.75, audioCtx.currentTime);
           const feedback = audioCtx.createGain();
-          feedback.gain.setValueAtTime(0.22, audioCtx.currentTime);
+          feedback.gain.setValueAtTime(0.28, audioCtx.currentTime);
           const delayFilter = audioCtx.createBiquadFilter();
           delayFilter.type = 'lowpass';
-          delayFilter.frequency.setValueAtTime(2800, audioCtx.currentTime);
+          delayFilter.frequency.setValueAtTime(3200, audioCtx.currentTime);
           const wetGain = audioCtx.createGain();
-          wetGain.gain.setValueAtTime(0.26, audioCtx.currentTime);
+          wetGain.gain.setValueAtTime(0.30, audioCtx.currentTime);
 
           musicBus.connect(audioCtx.destination);
           musicBus.connect(delayNode);
@@ -2815,157 +2744,222 @@
           feedback.connect(delayNode);
           delayFilter.connect(wetGain);
           wetGain.connect(audioCtx.destination);
-
-          // Short white-noise buffer for electronic sleigh-bell shimmer
-          const sampleRate = audioCtx.sampleRate;
-          const len = Math.floor(sampleRate * 0.09);
-          noiseBuffer = audioCtx.createBuffer(1, len, sampleRate);
-          const data = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < len; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.025));
-          }
         }
         if (audioCtx.state === 'suspended') audioCtx.resume();
       }
 
-      // Electronic FM / Synth-Bell Lead voice
-      function playSynthLead(freq, durationSec) {
+      // Crystal celesta / orchestral bell voice (for the iconic 4-note ostinato & high chimes)
+      function playBellVoice(freq, startTime, durationSec, volume = 0.085) {
         if (!audioCtx || !musicBus || !freq) return;
-        const now = audioCtx.currentTime;
-        const release = Math.min(durationSec * 0.92, 1.35);
-
-        const carrier = audioCtx.createOscillator();
-        const detuneOsc = audioCtx.createOscillator();
-        const mod = audioCtx.createOscillator();
-        const modGain = audioCtx.createGain();
-        const filter = audioCtx.createBiquadFilter();
-        const env = audioCtx.createGain();
-
-        carrier.type = 'sawtooth';
-        carrier.frequency.setValueAtTime(freq, now);
-
-        detuneOsc.type = 'triangle';
-        detuneOsc.frequency.setValueAtTime(freq * 1.003, now);
-
-        // Crisp electric-keyboard / FM bell attack harmonic
-        mod.type = 'sine';
-        mod.frequency.setValueAtTime(freq * 2, now);
-        modGain.gain.setValueAtTime(freq * 0.65, now);
-        modGain.gain.exponentialRampToValueAtTime(1.0, now + 0.16);
-        mod.connect(modGain);
-        modGain.connect(carrier.frequency);
-
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(4200, now);
-        filter.frequency.exponentialRampToValueAtTime(1350, now + release);
-        filter.Q.setValueAtTime(1.4, now);
-
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.linearRampToValueAtTime(0.095, now + 0.014);
-        env.gain.exponentialRampToValueAtTime(0.048, now + 0.14);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + release + 0.08);
-
-        carrier.connect(filter);
-        detuneOsc.connect(filter);
-        filter.connect(env);
-        env.connect(musicBus);
-
-        carrier.start(now);
-        detuneOsc.start(now);
-        mod.start(now);
-        carrier.stop(now + release + 0.12);
-        detuneOsc.stop(now + release + 0.12);
-        mod.stop(now + release + 0.12);
-      }
-
-      // Lush warm polyphonic synth pad chord
-      function playSynthChord(freqs, durationSec) {
-        if (!audioCtx || !musicBus || !freqs) return;
-        const now = audioCtx.currentTime;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1250, now);
-        filter.Q.setValueAtTime(0.7, now);
-
-        const env = audioCtx.createGain();
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.linearRampToValueAtTime(0.032, now + 0.09);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-        filter.connect(env);
-        env.connect(musicBus);
-
-        for (const f of freqs) {
-          const osc = audioCtx.createOscillator();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(f, now);
-          osc.connect(filter);
-          osc.start(now);
-          osc.stop(now + durationSec + 0.05);
-        }
-      }
-
-      // Punchy electronic synth bass
-      function playSynthBass(freq, durationSec) {
-        if (!audioCtx || !musicBus || !freq) return;
-        const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
+        const harmonic = audioCtx.createOscillator();
+        const shimmer = audioCtx.createOscillator();
+        const env = audioCtx.createGain();
+        const hGain = audioCtx.createGain();
+        const sGain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        harmonic.type = 'triangle';
+        harmonic.frequency.setValueAtTime(freq * 2, startTime);
+        hGain.gain.setValueAtTime(0.24, startTime);
+        hGain.gain.exponentialRampToValueAtTime(0.02, startTime + Math.min(0.45, durationSec));
+
+        shimmer.type = 'sine';
+        shimmer.frequency.setValueAtTime(freq * 3, startTime);
+        sGain.gain.setValueAtTime(0.11, startTime);
+        sGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.16);
+
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(volume, startTime + 0.008);
+        env.gain.exponentialRampToValueAtTime(volume * 0.42, startTime + 0.14);
+        env.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec);
+
+        osc.connect(env);
+        harmonic.connect(hGain);
+        hGain.connect(env);
+        shimmer.connect(sGain);
+        sGain.connect(env);
+        env.connect(musicBus);
+
+        osc.start(startTime);
+        harmonic.start(startTime);
+        shimmer.start(startTime);
+        osc.stop(startTime + durationSec + 0.05);
+        harmonic.stop(startTime + durationSec + 0.05);
+        shimmer.stop(startTime + durationSec + 0.05);
+      }
+
+      // Warm choral/string harmonic voice (for the descending bass & soaring soprano counter-melody)
+      function playChoirStringVoice(freq, startTime, durationSec, volume = 0.055) {
+        if (!audioCtx || !musicBus || !freq) return;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
         const filter = audioCtx.createBiquadFilter();
         const env = audioCtx.createGain();
 
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, now);
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, startTime);
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 1.0035, startTime);
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(480, now);
-        filter.frequency.exponentialRampToValueAtTime(160, now + durationSec);
+        filter.frequency.setValueAtTime(1450, startTime);
+        filter.Q.setValueAtTime(0.9, startTime);
 
-        env.gain.setValueAtTime(0.0001, now);
-        env.gain.linearRampToValueAtTime(0.09, now + 0.015);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(volume, startTime + 0.045);
+        env.gain.exponentialRampToValueAtTime(volume * 0.65, startTime + durationSec * 0.65);
+        env.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(env);
+        env.connect(musicBus);
+
+        osc1.start(startTime);
+        osc2.start(startTime);
+        osc1.stop(startTime + durationSec + 0.06);
+        osc2.stop(startTime + durationSec + 0.06);
+      }
+
+      // Deep cathedral tubular bass bell ("Ding, Dong!")
+      function playTubularBass(freq, startTime, durationSec, volume = 0.095) {
+        if (!audioCtx || !musicBus || !freq) return;
+        const osc = audioCtx.createOscillator();
+        const over = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, startTime);
+        over.type = 'sine';
+        over.frequency.setValueAtTime(freq * 2, startTime);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(620, startTime);
+
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(volume, startTime + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec);
 
         osc.connect(filter);
+        over.connect(filter);
         filter.connect(env);
         env.connect(musicBus);
 
-        osc.start(now);
-        osc.stop(now + durationSec + 0.04);
+        osc.start(startTime);
+        over.start(startTime);
+        osc.stop(startTime + durationSec + 0.06);
+        over.stop(startTime + durationSec + 0.06);
       }
 
-      // Crisp electronic sleigh-bell / hi-hat shimmer
-      function playElectronicBellPulse() {
-        if (!audioCtx || !musicBus || !noiseBuffer) return;
-        const now = audioCtx.currentTime;
-        const src = audioCtx.createBufferSource();
-        src.buffer = noiseBuffer;
-
-        const bp = audioCtx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(7600, now);
-        bp.Q.setValueAtTime(2.6, now);
-
-        const env = audioCtx.createGain();
-        env.gain.setValueAtTime(0.032, now);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-
-        src.connect(bp);
-        bp.connect(env);
-        env.connect(musicBus);
-        src.start(now);
+      // Iconic 4-note Carol of the Bells ostinato in 3/4: [beat 0: quarter, beat 1: eighth, beat 1.5: eighth, beat 2: quarter]
+      function scheduleOstinatoBar(t0, octaveMul = 1, vol = 0.082) {
+        playBellVoice(N.Bb4 * octaveMul, t0, BEAT * 1.15, vol);
+        playBellVoice(N.A4  * octaveMul, t0 + BEAT * 1.0, BEAT * 0.65, vol * 0.88);
+        playBellVoice(N.Bb4 * octaveMul, t0 + BEAT * 1.5, BEAT * 0.65, vol * 0.92);
+        playBellVoice(N.G4  * octaveMul, t0 + BEAT * 2.0, BEAT * 1.15, vol * 0.95);
       }
 
-      function scheduleNextJingleStep() {
-        if (!soundEnabled) return;
-        const step = jingleBellsScore[songStep % jingleBellsScore.length];
-        const durSec = step.b * BEAT_SEC;
+      // Schedule one 3/4 measure of the 20-bar Carol of the Bells cycle
+      function scheduleCarolBar() {
+        if (!soundEnabled || !audioCtx) return;
+        const t0 = audioCtx.currentTime + 0.03;
+        const b = barIndex % 20;
 
-        playSynthLead(step.f, durSec);
-        if (step.chord) playSynthChord(step.chord, BEAT_SEC * 3.8);
-        if (step.bass) playSynthBass(step.bass, BEAT_SEC * 1.6);
-        if (step.bell) playElectronicBellPulse();
+        // Section A (bars 0..3): Delicate solo 4-note ostinato + subtle G2 pedal
+        if (b < 4) {
+          scheduleOstinatoBar(t0, 1, 0.075 + b * 0.005);
+          if (b % 2 === 0) playTubularBass(N.G2, t0, BAR_SEC * 1.8, 0.065);
+        }
+        // Section B (bars 4..7): Ostinato + iconic descending bass (G -> F -> Eb -> D)
+        else if (b < 8) {
+          scheduleOstinatoBar(t0, 1, 0.082);
+          const descBass = [N.G3, N.F3, N.Eb3, N.D3][b - 4];
+          const lowBass = [N.G2, N.F2, N.Eb2, N.D2][b - 4];
+          playChoirStringVoice(descBass, t0, BAR_SEC * 0.98, 0.058);
+          playTubularBass(lowBass, t0, BAR_SEC * 0.95, 0.085);
+        }
+        // Section C (bars 8..11): High soaring soprano melody ("Hark! how the bells...") + ostinato + descending bass
+        else if (b < 12) {
+          scheduleOstinatoBar(t0, 1, 0.062);
+          const descBass = [N.G3, N.F3, N.Eb3, N.D3][b - 8];
+          const lowBass = [N.G2, N.F2, N.Eb2, N.D2][b - 8];
+          playChoirStringVoice(descBass, t0, BAR_SEC * 0.98, 0.055);
+          playTubularBass(lowBass, t0, BAR_SEC * 0.95, 0.088);
 
-        songStep = (songStep + 1) % jingleBellsScore.length;
-        melodyTimer = setTimeout(scheduleNextJingleStep, Math.round(durSec * 1000));
+          if (b === 8 || b === 9) {
+            // D5 - C5 - D5 - Bb4
+            playBellVoice(N.D5,  t0, BEAT * 1.15, 0.095);
+            playBellVoice(N.C5,  t0 + BEAT * 1.0, BEAT * 0.65, 0.085);
+            playBellVoice(N.D5,  t0 + BEAT * 1.5, BEAT * 0.65, 0.090);
+            playBellVoice(N.Bb4, t0 + BEAT * 2.0, BEAT * 1.15, 0.090);
+          } else if (b === 10) {
+            // G5 - G5 - G5 - F5 - Eb5
+            playBellVoice(N.G5,  t0, BEAT * 1.05, 0.10);
+            playBellVoice(N.G5,  t0 + BEAT * 1.0, BEAT * 0.60, 0.09);
+            playBellVoice(N.G5,  t0 + BEAT * 1.5, BEAT * 0.60, 0.09);
+            playBellVoice(N.F5,  t0 + BEAT * 2.0, BEAT * 0.60, 0.088);
+            playBellVoice(N.Eb5, t0 + BEAT * 2.5, BEAT * 0.65, 0.088);
+          } else {
+            // D5 - D5 - D5 - C5 - Bb4
+            playBellVoice(N.D5,  t0, BEAT * 1.05, 0.098);
+            playBellVoice(N.D5,  t0 + BEAT * 1.0, BEAT * 0.60, 0.088);
+            playBellVoice(N.D5,  t0 + BEAT * 1.5, BEAT * 0.60, 0.088);
+            playBellVoice(N.C5,  t0 + BEAT * 2.0, BEAT * 0.60, 0.086);
+            playBellVoice(N.Bb4, t0 + BEAT * 2.5, BEAT * 0.65, 0.086);
+          }
+        }
+        // Section D (bars 12..15): Dramatic climax + famous ascending G harmonic minor scale run
+        else if (b < 16) {
+          if (b === 12) {
+            // C5 - C5 - C5 - D5 - C5 over C3
+            playTubularBass(N.C3, t0, BAR_SEC, 0.085);
+            playChoirStringVoice(N.Eb3, t0, BAR_SEC * 0.95, 0.052);
+            playBellVoice(N.C5, t0, BEAT * 1.05, 0.095);
+            playBellVoice(N.C5, t0 + BEAT * 1.0, BEAT * 0.60, 0.085);
+            playBellVoice(N.C5, t0 + BEAT * 1.5, BEAT * 0.60, 0.085);
+            playBellVoice(N.D5, t0 + BEAT * 2.0, BEAT * 0.60, 0.088);
+            playBellVoice(N.C5, t0 + BEAT * 2.5, BEAT * 0.65, 0.088);
+          } else if (b === 13) {
+            // G4 - G4 - G4 - G4 over G2/G3
+            playTubularBass(N.G2, t0, BAR_SEC, 0.09);
+            playChoirStringVoice(N.Bb3, t0, BAR_SEC * 0.95, 0.05);
+            playBellVoice(N.G4, t0, BEAT * 1.05, 0.09);
+            playBellVoice(N.G4, t0 + BEAT * 1.0, BEAT * 0.60, 0.082);
+            playBellVoice(N.G4, t0 + BEAT * 1.5, BEAT * 0.60, 0.082);
+            playBellVoice(N.G4, t0 + BEAT * 2.0, BEAT * 1.05, 0.088);
+          } else if (b === 14) {
+            // Famous ascending run: D4 - E4 - F#4 - G4 - A4 - Bb4
+            playTubularBass(N.D2, t0, BAR_SEC * 1.1, 0.092);
+            playChoirStringVoice(N.D3, t0, BAR_SEC * 0.98, 0.055);
+            const run = [N.D4, N.E4, N.Fs4, N.G4, N.A4, N.Bb4];
+            run.forEach((f, idx) => {
+              playBellVoice(f, t0 + idx * (BEAT * 0.5), BEAT * 0.65, 0.082 + idx * 0.004);
+            });
+          } else {
+            // Peak flourish: C5 - D5 - C5 - Bb4 resolving back into G minor
+            playTubularBass(N.D2, t0, BAR_SEC * 1.0, 0.095);
+            playChoirStringVoice(N.Fs4, t0, BAR_SEC * 0.95, 0.048);
+            playBellVoice(N.C5,  t0, BEAT * 0.75, 0.098);
+            playBellVoice(N.D5,  t0 + BEAT * 0.5, BEAT * 1.15, 0.105);
+            playBellVoice(N.C5,  t0 + BEAT * 1.5, BEAT * 0.75, 0.092);
+            playBellVoice(N.Bb4, t0 + BEAT * 2.0, BEAT * 1.15, 0.095);
+          }
+        }
+        // Section E (bars 16..19): Sparkling high-octave ostinato + deep "Ding, Dong!" cathedral bells
+        else {
+          scheduleOstinatoBar(t0, 1, 0.072);
+          scheduleOstinatoBar(t0, 2, 0.048);
+          const toll = (b % 2 === 0) ? N.G2 : N.D2;
+          playTubularBass(toll, t0, BAR_SEC * 1.05, 0.10);
+          playChoirStringVoice(b % 2 === 0 ? N.G3 : N.D3, t0, BAR_SEC * 0.95, 0.052);
+        }
+
+        barIndex = (barIndex + 1) % 20;
+        melodyTimer = setTimeout(scheduleCarolBar, Math.round(BAR_SEC * 1000));
       }
 
       function playChimeNote(freq, volume) {
@@ -3016,8 +3010,8 @@
           if (window.lucide) window.lucide.createIcons();
 
           if (melodyTimer) clearTimeout(melodyTimer);
-          songStep = 0;
-          scheduleNextJingleStep();
+          barIndex = 0;
+          scheduleCarolBar();
         } else {
           btn.classList.remove('active');
           if (label) label.textContent = 'Sunet';
@@ -3953,7 +3947,7 @@
           if (e.data && e.data.size > 0) chunks.push(e.data);
         };
 
-        const DURATION_MS = 21000;
+        const DURATION_MS = 25500;
         const startTime = performance.now();
         let bellDone = false;
         let giftDone = false;
@@ -3967,10 +3961,11 @@
         let fw4Done = false;
         let fw5Done = false;
 
-        // Choreographed 21s sequence showcasing all 5 luminous 3D shapes + midnight finale:
-        // 0.0s..1.5s: Brad | 1.5s..4.3s: Clopoțel | 4.3s..7.1s: Cadou | 7.1s..9.9s: Fulg | 9.9s..13.0s: Jucărie (cu ninsoare)
-        // 13.0s: revine la Brad (ceasul e la 11:59:57 -> exact 3 secunde până la 12:00:00)
-        // 16.0s..21.0s: 12:00:00 -> suportul de glob urcă lin spre dreapta-sus, apoi spre stânga-sus cu confeti auriu
+        // Choreographed 25.5s sequence — exact 3.5s per model + 8.0s Brad midnight finale:
+        // 0.0s..3.5s: Brad (3.5s) | 3.5s..7.0s: Clopoțel (3.5s) | 7.0s..10.5s: Cadou (3.5s)
+        // 10.5s..14.0s: Fulg (3.5s) | 14.0s..17.5s: Jucărie (3.5s, cu ninsoare)
+        // 17.5s: revine la Brad (ceasul e la 11:59:57 -> exact 3 secunde până la 12:00:00)
+        // 20.5s..25.5s: 12:00:00 -> suportul de glob urcă lin spre dreapta-sus, apoi spre stânga-sus cu confeti auriu
         snapToShape('tree');
         setClockForVideoSequence();
         spawnAmbientFirework();
@@ -3988,24 +3983,24 @@
           }
           const elapsedMs = performance.now() - startTime;
 
-          // Keep clock tightly synced with video timeline (284.0s = 11:59:44 -> 300.0s = 12:00:00 at t=16.0s)
-          const targetClock = 284.0 + elapsedMs / 1000;
+          // Keep clock tightly synced with video timeline (279.5s = 11:59:39.5 -> 300.0s = 12:00:00 at t=20.5s)
+          const targetClock = 279.5 + elapsedMs / 1000;
           if (Math.abs(yearAnimTime - targetClock) > 0.12) {
             yearAnimTime = targetClock;
           }
 
-          if (!bellDone && elapsedMs >= 1500) { bellDone = true; morphToShape('bell'); }
-          if (!giftDone && elapsedMs >= 4300) { giftDone = true; morphToShape('gift'); }
-          if (!flakeDone && elapsedMs >= 7100) { flakeDone = true; morphToShape('flake'); }
-          if (!globeDone && elapsedMs >= 9900) { globeDone = true; morphToShape('globe'); }
-          if (!globeShakeDone && elapsedMs >= 11200) { globeShakeDone = true; triggerGlobeShake(1.1); }
-          if (!treeReturnDone && elapsedMs >= 13000) { treeReturnDone = true; morphToShape('tree'); }
+          if (!bellDone && elapsedMs >= 3500) { bellDone = true; morphToShape('bell'); }
+          if (!giftDone && elapsedMs >= 7000) { giftDone = true; morphToShape('gift'); }
+          if (!flakeDone && elapsedMs >= 10500) { flakeDone = true; morphToShape('flake'); }
+          if (!globeDone && elapsedMs >= 14000) { globeDone = true; morphToShape('globe'); }
+          if (!globeShakeDone && elapsedMs >= 15200) { globeShakeDone = true; triggerGlobeShake(1.15); }
+          if (!treeReturnDone && elapsedMs >= 17500) { treeReturnDone = true; morphToShape('tree'); }
 
-          if (!fw1Done && elapsedMs > 2500) { fw1Done = true; spawnAmbientFirework(); }
-          if (!fw2Done && elapsedMs > 5500) { fw2Done = true; spawnAmbientFirework(); }
-          if (!fw3Done && elapsedMs > 8400) { fw3Done = true; spawnAmbientFirework(); }
-          if (!fw4Done && elapsedMs > 11600) { fw4Done = true; spawnAmbientFirework(); }
-          if (!fw5Done && elapsedMs > 14400) { fw5Done = true; spawnAmbientFirework(); }
+          if (!fw1Done && elapsedMs > 4200) { fw1Done = true; spawnAmbientFirework(); }
+          if (!fw2Done && elapsedMs > 8200) { fw2Done = true; spawnAmbientFirework(); }
+          if (!fw3Done && elapsedMs > 12000) { fw3Done = true; spawnAmbientFirework(); }
+          if (!fw4Done && elapsedMs > 15800) { fw4Done = true; spawnAmbientFirework(); }
+          if (!fw5Done && elapsedMs > 19000) { fw5Done = true; spawnAmbientFirework(); }
 
           renderer.render(scene, camera);
 
@@ -4024,7 +4019,7 @@
 
           const pct = Math.min(100, Math.round((elapsedMs / DURATION_MS) * 100));
           videoProgressBar.style.width = pct + '%';
-          videoStatusText.textContent = `Se înregistrează videoclipul HD (${(Math.min(elapsedMs, DURATION_MS) / 1000).toFixed(1)}s / 21.0s)...`;
+          videoStatusText.textContent = `Se înregistrează videoclipul HD (${(Math.min(elapsedMs, DURATION_MS) / 1000).toFixed(1)}s / 25.5s)...`;
 
           if (elapsedMs < DURATION_MS) {
             requestAnimationFrame(captureVideoFrame);
@@ -4053,7 +4048,7 @@
         videoDownloadLink.href = currentVideoUrl;
         videoDownloadLink.download = `felicitare_craciun_2027.${format.ext}`;
         const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
-        videoMetaInfo.textContent = `${vidW}×${vidH}px · ${format.label} · 21s · ${sizeMb} MB`;
+        videoMetaInfo.textContent = `${vidW}×${vidH}px · ${format.label} · 25.5s · ${sizeMb} MB`;
 
         videoProgressWrap.classList.add('hidden');
         videoPreviewWrap.classList.remove('hidden');
@@ -4362,8 +4357,8 @@
       }
 
       function setClockForVideoSequence() {
-        // Start 21s video at 11:59:44 -> returns to Brad at 13.0s (11:59:57) -> strikes 12:00:00 at 16.0s!
-        yearAnimTime = 284.0;
+        // Start 25.5s video at 11:59:39.5 -> returns to Brad at 17.5s (11:59:57) -> strikes 12:00:00 at 20.5s!
+        yearAnimTime = 279.5;
         resetMidnightWaves();
         initFallingConfetti(true);
       }
