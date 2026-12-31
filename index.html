@@ -2702,8 +2702,11 @@
       // ==========================================
       let audioCtx = null;
       let musicBus = null;
+      let speakerGain = null;
+      let audioExportDest = null;
       let delayNode = null;
       let soundEnabled = false;
+      let videoAudioRecording = false;
       let melodyTimer = null;
       let barIndex = 0;
 
@@ -2737,13 +2740,24 @@
           const wetGain = audioCtx.createGain();
           wetGain.gain.setValueAtTime(0.30, audioCtx.currentTime);
 
-          musicBus.connect(audioCtx.destination);
+          speakerGain = audioCtx.createGain();
+          speakerGain.gain.setValueAtTime(soundEnabled ? 1.0 : 0.0001, audioCtx.currentTime);
+          speakerGain.connect(audioCtx.destination);
+
+          if (typeof audioCtx.createMediaStreamDestination === 'function') {
+            audioExportDest = audioCtx.createMediaStreamDestination();
+          }
+
+          musicBus.connect(speakerGain);
+          if (audioExportDest) musicBus.connect(audioExportDest);
+
           musicBus.connect(delayNode);
           delayNode.connect(delayFilter);
           delayFilter.connect(feedback);
           feedback.connect(delayNode);
           delayFilter.connect(wetGain);
-          wetGain.connect(audioCtx.destination);
+          wetGain.connect(speakerGain);
+          if (audioExportDest) wetGain.connect(audioExportDest);
         }
         if (audioCtx.state === 'suspended') audioCtx.resume();
       }
@@ -2865,7 +2879,7 @@
 
       // Schedule one 3/4 measure of the 20-bar Carol of the Bells cycle
       function scheduleCarolBar() {
-        if (!soundEnabled || !audioCtx) return;
+        if ((!soundEnabled && !videoAudioRecording) || !audioCtx) return;
         const t0 = audioCtx.currentTime + 0.03;
         const b = barIndex % 20;
 
@@ -3000,9 +3014,13 @@
 
         if (soundEnabled) {
           initAudioEngine();
+          if (speakerGain) {
+            speakerGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            speakerGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+          }
           if (musicBus) {
             musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
-            musicBus.gain.setValueAtTime(0.85, audioCtx.currentTime);
+            musicBus.gain.setValueAtTime(0.88, audioCtx.currentTime);
           }
           btn.classList.add('active');
           if (label) label.textContent = 'Oprește';
@@ -3015,13 +3033,19 @@
         } else {
           btn.classList.remove('active');
           if (label) label.textContent = 'Sunet';
-          if (melodyTimer) {
-            clearTimeout(melodyTimer);
-            melodyTimer = null;
+          if (audioCtx && speakerGain) {
+            speakerGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            speakerGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
           }
-          if (audioCtx && musicBus) {
-            musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
-            musicBus.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
+          if (!videoAudioRecording) {
+            if (melodyTimer) {
+              clearTimeout(melodyTimer);
+              melodyTimer = null;
+            }
+            if (audioCtx && musicBus) {
+              musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
+              musicBus.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
+            }
           }
           btn.querySelector('svg, i')?.setAttribute('data-lucide', 'volume-x');
           if (window.lucide) window.lucide.createIcons();
@@ -3867,21 +3891,29 @@
       let videoCancelRequested = false;
       let activeMediaRecorder = null;
 
-      function pickSupportedVideoMime() {
+      function pickSupportedVideoMime(withAudio = true) {
         if (typeof MediaRecorder === 'undefined') return null;
-        const candidates = [
-          { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4', label: 'MP4' },
-          { mime: 'video/mp4', ext: 'mp4', label: 'MP4' },
-          { mime: 'video/webm;codecs=vp9', ext: 'webm', label: 'WebM (VP9)' },
-          { mime: 'video/webm;codecs=vp8', ext: 'webm', label: 'WebM (VP8)' },
-          { mime: 'video/webm', ext: 'webm', label: 'WebM' }
-        ];
+        const candidates = withAudio
+          ? [
+              { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4', label: 'MP4 + Audio' },
+              { mime: 'video/mp4', ext: 'mp4', label: 'MP4 + Audio' },
+              { mime: 'video/webm;codecs=vp9,opus', ext: 'webm', label: 'WebM (VP9 + Audio)' },
+              { mime: 'video/webm;codecs=vp8,opus', ext: 'webm', label: 'WebM (VP8 + Audio)' },
+              { mime: 'video/webm', ext: 'webm', label: 'WebM + Audio' }
+            ]
+          : [
+              { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4', label: 'MP4' },
+              { mime: 'video/mp4', ext: 'mp4', label: 'MP4' },
+              { mime: 'video/webm;codecs=vp9', ext: 'webm', label: 'WebM (VP9)' },
+              { mime: 'video/webm;codecs=vp8', ext: 'webm', label: 'WebM (VP8)' },
+              { mime: 'video/webm', ext: 'webm', label: 'WebM' }
+            ];
         for (let i = 0; i < candidates.length; i++) {
           if (MediaRecorder.isTypeSupported(candidates[i].mime)) {
             return candidates[i];
           }
         }
-        return { mime: '', ext: 'webm', label: 'WebM' };
+        return { mime: '', ext: 'webm', label: withAudio ? 'WebM + Audio' : 'WebM' };
       }
 
       async function startVideoExport() {
@@ -3896,7 +3928,9 @@
         videoProgressBar.style.width = '2%';
         videoStatusText.textContent = 'Se inițializează înregistrarea video HD...';
 
-        const format = pickSupportedVideoMime();
+        initAudioEngine();
+        const hasAudioDest = !!(audioExportDest && audioExportDest.stream && audioExportDest.stream.getAudioTracks().length > 0);
+        const format = pickSupportedVideoMime(hasAudioDest);
         if (!format) {
           videoProgressWrap.classList.add('hidden');
           videoErrorWrap.classList.remove('hidden');
@@ -3930,16 +3964,25 @@
           return;
         }
 
-        const stream = compCanvas.captureStream(30);
+        const canvasStream = compCanvas.captureStream(30);
+        const tracks = [...canvasStream.getVideoTracks()];
+        if (hasAudioDest) {
+          tracks.push(...audioExportDest.stream.getAudioTracks());
+        }
+        const stream = new MediaStream(tracks);
         const chunks = [];
         let recorder;
         try {
           const opts = format.mime
-            ? { mimeType: format.mime, videoBitsPerSecond: 4500000 }
-            : { videoBitsPerSecond: 4500000 };
+            ? { mimeType: format.mime, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 }
+            : { videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 };
           recorder = new MediaRecorder(stream, opts);
         } catch (err) {
-          recorder = new MediaRecorder(stream);
+          try {
+            recorder = new MediaRecorder(stream);
+          } catch (err2) {
+            recorder = new MediaRecorder(canvasStream);
+          }
         }
         activeMediaRecorder = recorder;
 
@@ -3973,6 +4016,24 @@
         const stopPromise = new Promise((resolve) => {
           recorder.onstop = resolve;
         });
+
+        // Start Carol of the Bells from Bar 0 synced to the video timeline
+        const wasSoundAlreadyOn = soundEnabled;
+        if (hasAudioDest && audioCtx && musicBus) {
+          videoAudioRecording = true;
+          if (audioCtx.state === 'suspended') {
+            try { await audioCtx.resume(); } catch (e) {}
+          }
+          musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
+          musicBus.gain.setValueAtTime(0.88, audioCtx.currentTime);
+          if (speakerGain) {
+            speakerGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            speakerGain.gain.setValueAtTime(wasSoundAlreadyOn ? 1.0 : 0.0001, audioCtx.currentTime);
+          }
+          if (melodyTimer) clearTimeout(melodyTimer);
+          barIndex = 0;
+          scheduleCarolBar();
+        }
 
         recorder.start(200);
 
@@ -4031,8 +4092,19 @@
         requestAnimationFrame(captureVideoFrame);
         await stopPromise;
 
-        stream.getTracks().forEach((t) => t.stop());
+        canvasStream.getTracks().forEach((t) => t.stop());
         activeMediaRecorder = null;
+        videoAudioRecording = false;
+        if (!soundEnabled) {
+          if (melodyTimer) {
+            clearTimeout(melodyTimer);
+            melodyTimer = null;
+          }
+          if (audioCtx && musicBus) {
+            musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
+            musicBus.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
+          }
+        }
 
         if (videoCancelRequested) {
           isExportingVideo = false;
